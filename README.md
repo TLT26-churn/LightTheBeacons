@@ -4,10 +4,15 @@ A guild rescue addon for **World of Warcraft: Forever (interface 16001)**.
 Sound a war horn and call your guildmates to your aid, with estimated routes
 based on each responding character’s discovered flight points and trained riding tier.
 
-**[Version 1.9.0](https://github.com/TLT26-churn/LightTheBeacons/releases/tag/v1.9.0)** adds a
-**Lifetime Leaderboard** tab to Grudges. Each confirmed killing blow that resolves
-one grudge earns its killer one point; manual marks do not count. Select a guildmate
-to see whose grudges they answered and open the original entries.
+**Local test build 1.9.1-test.1 (unreleased)** counts automatic and manual grudge
+completions on the honor system. Already-saved manual completions now earn a point;
+each grudge counts once, and the UI distinguishes manual completions from detected
+kills. It also fixes automatic kill detection through Forever's standalone kill
+event, adds a movable grudge popup, and adds a configurable native sighting sound.
+
+The **Lifetime Leaderboard** tab lets you select a guildmate, see whose grudges
+they answered and open the original entries. Update all participants for consistent
+scores: 1.9.0 does not include manual completions in its totals.
 
 **Guild ledgers no longer expire or stop at 1,200 records.** Existing saved
 records remain in place. Under **Options → AddOns → Light the Beacons → Ledger

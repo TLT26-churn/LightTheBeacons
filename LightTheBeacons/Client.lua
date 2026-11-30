@@ -68,6 +68,27 @@ function C.Me()
     local name=C.UnitName("player")
     return name and P.Identity(name),name
 end
+function C.PlayerNameFromGUID(guid)
+    if not P.Text(guid,80) or not guid:match("^Player%-%x+%-%x+$") then return end
+    for _,unit in ipairs({"target","mouseover","focus"}) do
+        local id=call(UnitGUID,unit)
+        if P.Text(id,80) and id==guid then
+            local name=C.UnitName(unit);if P.Text(name,100) then return name end
+        end
+    end
+    if type(GetPlayerInfoByGUID)~="function" then return end
+    local name,suffix=call(function()
+        local _,_,_,_,_,first,last=GetPlayerInfoByGUID(guid);return first,last
+    end)
+    if not P.Text(name,100) then return end
+    if P.Text(suffix,100) then
+        local regional=call(RegionalUniqueNamesEnabled)
+        local separator=P.Plain(regional) and regional==true and " " or "-"
+        local tail=separator..suffix
+        if name:sub(-#tail)~=tail then name=name..tail end
+    end
+    return P.Text(name,100) and name or nil
+end
 function C.EnemyLevelAtRecording(name,guid)
     local key=P.Identity(name)
     for _,unit in ipairs({"target","mouseover","focus"}) do

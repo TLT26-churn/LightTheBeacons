@@ -198,7 +198,12 @@ function S.Initialize()
         "Both automatic modes require positive hostile-player evidence.",G.SetDeathMode)
     check(grudges,G.options,"autoAvenge","Record my confirmed victories",true,"A readable killing blow settles one oldest unpaid debt.")
     check(grudges,G.options,"sightingAlerts","Warn when a debtor is seen",true,"Uses only a hostile player you target or mouse over; sightings are not shared.")
+    check(grudges,G.options,"sightingSound","Sound when a debtor is seen",true,"Play the native raid-warning cue for a local sighting. Requires sighting warnings; respects Mute all beacon alerts. Independent of beacon horns and popup visibility.")
+    slider(grudges,G.options,"sightingSoundCooldown","Enemy sighting sound cooldown (seconds)",10,0,120,5,
+        "Minimum time between sounds for different enemies. The same enemy alerts at most once per minute.",nil,function(value) return value.." sec" end)
     check(grudges,G.options,"notices","Show grudge popups",true,"Chat reporting is controlled independently in Chat notifications.")
+    action(grudgeLayout,"Grudge popup position","Move popup",function() B.GrudgeUI.MovePopup() end,"Drag the positioning popup, then click it when done. You can also Shift-drag an ordinary grudge notification.")
+    action(grudgeLayout,"Grudge popup position","Reset position",function() G.options.popupPosition=nil;B.GrudgeUI.RestorePopupPosition() end,"Restore the grudge popup to the bottom-center of the screen.")
     action(grudgeLayout,"Guild ledger","Sync pages",function() G.Sync() end,"Request missing ledger history from online guild addon users.")
     action(grudgeLayout,"Hidden enemies","Restore all",function() G.options.hidden={};if B.GrudgeUI then B.GrudgeUI.Refresh() end end,"Make every locally hidden enemy visible again.")
 

@@ -31,8 +31,8 @@ for path in (addon/'Media').glob('*.tga'):
 with Image.open(addon/'Media/GrudgeTome.tga') as im:
     assert im.getchannel('A').getextrema()==(255,255), 'Tome paper must remain opaque beneath stains'
 assert not list((addon/'Media').glob('*.ogg')), 'Native WoW sound kits require no bundled recordings'
-assert {s['soundKitID'] for s in json.loads((addon/'Media/sources.json').read_text())['sounds']}=={10843,8173}
-assert {s['fileDataID'] for s in json.loads((addon/'Media/sources.json').read_text())['sounds']}=={566064,569543}
+assert {s['soundKitID'] for s in json.loads((addon/'Media/sources.json').read_text())['sounds']}=={10843,8173,8959}
+assert {s['fileDataID'] for s in json.loads((addon/'Media/sources.json').read_text())['sounds']}=={566064,569543,567397}
 for item in json.loads((addon/'Media/sources.json').read_text())['files']:
     assert hashlib.sha256((addon/'Media'/item['file']).read_bytes()).hexdigest()==item['sha256']
 manifest=json.loads((addon/'Media/sources.json').read_text())

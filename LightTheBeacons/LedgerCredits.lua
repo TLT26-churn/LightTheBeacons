@@ -63,8 +63,8 @@ end
 function L.Capture(entries,log)
     if not G.store then return end
     for _,r in pairs(entries) do
-        -- Manual seals also persist as zero-point receipts. An earlier manual
-        -- resolution must not be upgraded by a later replayed kill claim.
+        -- Both detected kills and honor-system completions count. The earliest
+        -- accepted resolution keeps attribution when another claim is replayed.
         if r.seal then remember(receipt("R",r.seal,r.entry)) end
     end
     for _,e in ipairs(log) do
@@ -109,13 +109,15 @@ function L.Leaderboard()
             for _,at in ipairs(kills[e.guid] or {}) do if math.abs(e.at-at)<=8 then duplicate=true;break end end
             if not duplicate then
                 kills[e.guid]=kills[e.guid] or {};table.insert(kills[e.guid],e.at)
-                local key=P.Identity(e.author);local member=byAuthor[key]
-                if not member then member={key=key,count=0,records={}};byAuthor[key]=member;out[#out+1]=member end
-                member.count=member.count+1;member.name=e.author
-                local r=G.entries[e.target]
-                if r and not G.deleted[e.target] and r.seal and r.seal.id==e.enemy then
-                    member.records[#member.records+1]=r
-                end
+            end
+        end
+        if not duplicate then
+            local key=P.Identity(e.author);local member=byAuthor[key]
+            if not member then member={key=key,count=0,records={}};byAuthor[key]=member;out[#out+1]=member end
+            member.count=member.count+1;member.name=e.author
+            local r=G.entries[e.target]
+            if r and not G.deleted[e.target] and r.seal and r.seal.id==e.enemy then
+                member.records[#member.records+1]=r
             end
         end
     end

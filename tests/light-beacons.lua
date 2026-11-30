@@ -8,7 +8,7 @@ local validEvents={}
 for name in ("PLAYER_LOGIN ADDON_LOADED CHAT_MSG_ADDON GUILD_ROSTER_UPDATE PLAYER_GUILD_UPDATE "..
     "CLUB_MEMBER_UPDATED CLUB_MEMBER_ADDED CLUB_MEMBER_REMOVED PLAYER_ENTERING_WORLD TAXIMAP_OPENED TAXIMAP_CLOSED "..
     "TAXI_NODE_STATUS_CHANGED PLAYER_DEAD PLAYER_UNGHOST PLAYER_ALIVE PLAYER_REGEN_ENABLED "..
-    "ZONE_CHANGED_NEW_AREA SKILL_LINES_CHANGED SPELLS_CHANGED COMBAT_LOG_EVENT_UNFILTERED PLAYER_TARGET_CHANGED UPDATE_MOUSEOVER_UNIT"):gmatch("%S+") do validEvents[name]=true end
+    "ZONE_CHANGED_NEW_AREA SKILL_LINES_CHANGED SPELLS_CHANGED COMBAT_LOG_EVENT_UNFILTERED PARTY_KILL PLAYER_TARGET_CHANGED UPDATE_MOUSEOVER_UNIT"):gmatch("%S+") do validEvents[name]=true end
 local function client(first,surname,saved,startTime,coldLogin,skipTaxi,nativeSettings,uiSuites)
     local env=setmetatable({}, {__index=_G});env._G=env
     env.LightTheBeaconsDB=saved
@@ -150,10 +150,10 @@ local function client(first,surname,saved,startTime,coldLogin,skipTaxi,nativeSet
     env.SendChatMessage=function() error("Ordinary chat must NEVER be used") end
     env.C_Sound={PlaySound=function(id) state.sounds[#state.sounds+1]={id};return state.soundSuccess~=false,42 end}
     env.PlaySoundFile=function(id,channel)
-        assert(id==566064 or id==569543,"Only the two native WoW FileDataIDs may play; never a bundled recording")
+        assert(id==566064 or id==569543 or id==567397,"Only the three native WoW FileDataIDs may play; never a bundled recording")
         assert(channel=="Master","Native alert files use the Master channel")
         state.soundFiles[#state.soundFiles+1]={id,channel}
-        state.sounds[#state.sounds+1]={id==566064 and 10843 or 8173}
+        state.sounds[#state.sounds+1]={id==566064 and 10843 or id==567397 and 8959 or 8173}
         return state.soundSuccess~=false,42
     end
     env.StopSound=function(handle) state.stoppedSound=handle;state.stoppedSounds=state.stoppedSounds or {};state.stoppedSounds[handle]=true end
@@ -1084,6 +1084,7 @@ local grudgePreview=assert(loadfile("tests/grudges.lua"))(client,check)
 local leaderboardPreview=assert(loadfile("tests/grudge-leaderboard.lua"))(client,check)
 assert(loadfile("tests/grudge-lifetime.lua"))(client,check)
 assert(loadfile("tests/grudge-maintenance.lua"))(client,check)
+assert(loadfile("tests/grudge-kill-alerts.lua"))(client,check)
 local deathPreview=assert(loadfile("tests/grudge-deaths.lua"))(client,check)
 local combinedPreview=assert(loadfile("tests/combined-death.lua"))(client,check)
 assert(loadfile("tests/death-instance-guards.lua"))(client,check)

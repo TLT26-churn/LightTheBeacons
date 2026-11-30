@@ -65,6 +65,14 @@
       "source": "https://www.wowhead.com/tbc/sound=8173/pvpflagcapturedalliance",
       "fileDataID": 569543,
       "playback": "PlaySoundFile(fileDataID, \"Master\"); native sound kit fallback"
+    },
+    {
+      "usage": "grudge sighting",
+      "soundKitID": 8959,
+      "name": "RaidWarning",
+      "source": "https://www.wowhead.com/forever/sound=8959/raidwarning",
+      "fileDataID": 567397,
+      "playback": "PlaySoundFile(fileDataID, \"Master\"); native sound kit fallback"
     }
   ],
   "soundPolicy": "Native WoW FileDataID references with sound-kit fallback. No audio recordings bundled.",

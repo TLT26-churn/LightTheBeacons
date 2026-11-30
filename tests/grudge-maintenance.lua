@@ -64,9 +64,9 @@ for _,c in ipairs(peers) do
     c.s.time=later;c.advance(61);c.B.Grudges.Tick()
 end
 local K=keeper.B.Grudges;local M=keeper.B.LedgerMaintenance
-check(#K.ids==5 and #K.Leaderboard()[1].records==1,"Full records and verified details remain after 90 days")
+check(#K.ids==5 and #K.Leaderboard()[1].records==2,"Full records and verified details remain after 90 days")
 local p=assert(M.Preview(true))
-check(#p.rows==2 and p.resolved==2 and p.open==0 and p.points==1,"Resolved-only preview reports both candidate records and only verified points")
+check(#p.rows==2 and p.resolved==2 and p.open==0 and p.points==2,"Resolved-only preview reports both candidate records and all honor-system points")
 check(A.SetDeleter(keeper.B.name,false),"The Guild Master can revoke an individual appointment")
 permissions();check(not M.Confirm(p) and not K.deleted[paid.id],"Revocation between review and confirmation prevents every deletion")
 KA.Receive(grant,gm.B.name,"GUILD")
@@ -81,7 +81,7 @@ keeper.advance(3);assert(K.Avenge(open.id,"Player-2-ABC2","kill"))
 check(not M.Confirm(p) and not K.deleted[open.id],"A newly resolved candidate requires a fresh confirmation")
 local canvas=keeper.B.Settings.categories.cleanup.canvas
 canvas.OnRefresh();canvas.review.scripts.OnClick()
-check(canvas.resolved:GetChecked() and canvas.preview and canvas.confirm.enabled and canvas.summary:GetText():find("2 credited",1,true),"Cleanup defaults to resolved-only and shows credited resolutions before confirmation")
+check(canvas.resolved:GetChecked() and canvas.preview and canvas.confirm.enabled and canvas.summary:GetText():find("3 credited",1,true),"Cleanup defaults to resolved-only and shows credited resolutions before confirmation")
 local reviewed=canvas.preview
 -- Add another eligible historical entry after the review. It is not in the snapshot.
 local late=copy(open);late.id=K.Hash(author.B.me).."."..late.at..".999.123";late.enemy="Late Synced Enemy"

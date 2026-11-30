@@ -93,7 +93,9 @@ lateClaim.enemy=M.Hash(manualFirst.B.me).."."..lateClaim.at..".999.1"
 local manualReader=client("Sample","Reader",nil,manualFirst.s.time+10)
 manualReader.B.Grudges.Merge(lateClaim,manualFirst.B.me,true)
 manualReader.B.Grudges.Merge(noPoint,manualFirst.B.me,true)
-check(#manualReader.B.Grudges.Leaderboard()==0,"An earlier manual receipt removes a later stale kill claim without awarding a point")
+check(#manualReader.B.Grudges.Leaderboard()==1 and manualReader.B.Grudges.Leaderboard()[1].count==1
+    and manualReader.B.Grudges.store.lifetime[noPoint.id].evidence=="manual",
+    "An earlier manual receipt keeps one honor-system point and is not relabeled as a later kill")
 
 -- Two guild caches remember disjoint old wins by the same avenger. The union
 -- must score two, not max(one, one), and must not depend on full grudge text.

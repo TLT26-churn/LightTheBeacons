@@ -1,5 +1,5 @@
 Light the Beacons — player privacy information
-Version 1.9.0 / 2026-11-26
+Version 1.9.1-test.1 / 2026-11-29
 
 What leaves your client
 All addon transmissions use WoW's GUILD addon-data channel (LTB1 for beacons and
@@ -111,14 +111,16 @@ inside the same per-character, guild-scoped save. Compact receipts retain the
 grudge and resolution IDs, avenger and original author's names, original and
 resolution timestamps, evidence type, victim GUIDs when available, and guild ID.
 They do not retain the enemy's name, grievance text or location. Manual
-resolution receipts carry zero points and prevent replayed claims adding credit.
+completions and detected kills both earn one point per grudge on an honor system.
+Saved manual resolutions count after updating without changing their evidence
+labels. Earlier accepted attribution prevents duplicate claims adding points.
 Authorized withdrawals retain corresponding deletion metadata and a local
 acceptance receipt so removed credit cannot be revived by an old copy.
 These receipts have no automatic age expiry or fixed record-count cap. They
 travel only to guild addon peers advertising lifetime-score support, through
 the existing paced guild-data transport. Scores merge by unique source IDs,
-not by adding another client's totals. History still trusts guild peers rather
-than providing server-certified proof of a kill. Available old resolutions are
+not by adding another client's totals. History trusts guild peers; manual completions are honor-system claims, not
+server-certified proof of a kill. Available old resolutions are
 imported; already-purged records require another surviving copy or private backup.
 Deliberate deletion removes the corresponding point. Local hide filters
 do not change shared totals, and concealed enemy names remain hidden in recent
@@ -160,3 +162,11 @@ Scope
 This describes the addon, not Blizzard's, GitHub's or CurseForge's own data
 practices. It is based on source review and simulated-client checks; live guild
 delivery and other players' software cannot be guaranteed by these checks.
+
+Grudge alert preferences
+The grudge popup's normalized screen position and the sighting-sound toggle and
+cooldown are saved per character and never transmitted. The native kill event
+uses readable attacker/victim GUIDs to match existing grudges. A bounded local
+cache can retain up to 64 observed enemy name/GUID pairs for matching within ten
+minutes; it is session-only and cleared when guild identity changes. Sighting
+sounds use installed WoW audio, with no external audio service or bundled file.

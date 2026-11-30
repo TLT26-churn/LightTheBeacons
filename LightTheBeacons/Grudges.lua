@@ -66,9 +66,12 @@ function G.Initialize()
     B.db.grudgeOptions=plainTable(B.db.grudgeOptions) and B.db.grudgeOptions or {}
     B.db.grudgeSightings=plainTable(B.db.grudgeSightings) and B.db.grudgeSightings or {}
     G.options=B.db.grudgeOptions
-    for k,v in pairs({enabled=true,autoRecord=true,autoAvenge=true,sightingAlerts=true,notices=true}) do
+    for k,v in pairs({enabled=true,autoRecord=true,autoAvenge=true,sightingAlerts=true,sightingSound=true,notices=true}) do
         if type(G.options[k])~="boolean" then G.options[k]=v end
     end
+    if not P.Number(G.options.sightingSoundCooldown,0,120) then G.options.sightingSoundCooldown=10 end
+    local pos=G.options.popupPosition
+    if not plainTable(pos) or not P.Number(pos.x,0,1) or not P.Number(pos.y,0,1) then G.options.popupPosition=nil end
     -- Older builds silently saved confirmed deaths. Introduce the requested
     -- confirmation flow without re-enabling a previously disabled death option.
     if G.options.deathMode~="prompt" and G.options.deathMode~="auto" and G.options.deathMode~="off" then
@@ -80,6 +83,7 @@ function G.Initialize()
 end
 local function resetSession()
     G.queue={};G.queued={};G.pending={};G.budgets={};G.offers={};G.served={};G.sightings={};G.seenAlert={};G.killSeen={};G.creditPeers={}
+    G.observedNames={};G.lastSightingSound=nil
     G.request=nil;G.offerDue=nil;G.nextQuery=GetTime()+7;G.lastTick=nil;G.deathActive=nil;G.deathSerial=(G.deathSerial or 0)+1
     G.nextSend=nil;G.retryDelay=nil;G.sendError=nil
     G.pendingDeath=nil
@@ -600,16 +604,44 @@ function G.PersonFor(name,guid)
         if not debt.seal and (debt.entry.guid=="" or debt.entry.guid==guid) then return person,key end
     end
 end
-function G.Combat(e)
-    if not G.Active() or not G.options.autoAvenge or not C.IsOutdoor() or not P.Text(e[2]) or e[2]~="PARTY_KILL" then return end
+-- Forever supplies PARTY_KILL directly with attacker and victim GUIDs. It is
+-- independent of the legacy combat-log reader, which may be unavailable.
+function G.PartyKill(attacker,victim,name)
+    if not G.Active() or not G.options.autoAvenge or not C.IsOutdoor() then return end
     local me=C.Call(UnitGUID,"player")
-    if not P.Text(me) or not P.Text(e[4]) or e[4]~=me or not C.HostilePlayer(e[8],e[10]) or not nameOK(e[9]) then return end
-    local now=GetTime();local old=G.killSeen[e[8]]
-    if old and now-old<8 then return end
-    G.killSeen[e[8]]=now
-    local person=G.PersonFor(e[9],e[8])
+    if not P.Text(me) or not P.Text(attacker) or attacker~=me or not guidOK(victim) or victim=="" or victim==me then return end
+    local now=GetTime();local old=G.killSeen[victim]
+    if old and now-old<=8 then return end
+    local person=G.PersonFor(nil,victim)
+    if not person then
+        local seen=G.observedNames[victim]
+        name=nameOK(name) and name or seen and now-seen.at<=600 and seen.name or C.PlayerNameFromGUID(victim)
+        person=nameOK(name) and G.PersonFor(name,victim)
+    end
     for _,r in ipairs(person and person.debts or {}) do
-        if not r.seal and (r.entry.guid=="" or r.entry.guid==e[8]) then G.Avenge(r.entry.id,e[8],"kill");break end
+        if not r.seal and (r.entry.guid=="" or r.entry.guid==victim) then
+            local event=G.Avenge(r.entry.id,victim,"kill")
+            if event then
+                for id,at in pairs(G.killSeen) do if now-at>60 then G.killSeen[id]=nil end end
+                G.killSeen[victim]=now
+            end
+            return event
+        end
+    end
+end
+function G.Combat(e)
+    if P.Text(e[2]) and e[2]=="PARTY_KILL" and C.HostilePlayer(e[8],e[10]) then G.PartyKill(e[4],e[8],e[9]) end
+end
+function G.SightingSound()
+    if not G.Active() or not G.options.sightingAlerts or not G.options.sightingSound or B.db.muteBeacons then return end
+    local now=GetTime()
+    if G.lastSightingSound and now-G.lastSightingSound<G.options.sightingSoundCooldown then return end
+    local success,handle=C.PlayAlertSound(567397,8959) -- Native RaidWarning; no recording bundled.
+    if success then
+        G.lastSightingSound=now
+        B.soundHandles=B.soundHandles or {}
+        for id,expiry in pairs(B.soundHandles) do if expiry<=now then B.soundHandles[id]=nil end end
+        if P.Number(handle,0,2147483647) then B.soundHandles[handle]=now+5 end
     end
 end
 function G.ObserveUnit(unit)
@@ -619,11 +651,22 @@ function G.ObserveUnit(unit)
     local name=C.UnitName(unit);local guid=C.Call(UnitGUID,unit)
     if not P.Plain(guid) then guid=nil end
     local person,key=G.PersonFor(name,guid)
-    if not person or person.open==0 or G.options.hidden[key] then return end
+    if not person or person.open==0 then return end
     if not P.Text(name,100) then name=person.name end
+    if guidOK(guid) and guid~="" then
+        local count,oldest=0,nil
+        for id,seen in pairs(G.observedNames) do
+            if GetTime()-seen.at>600 then G.observedNames[id]=nil
+            else count=count+1;if not oldest or seen.at<G.observedNames[oldest].at then oldest=id end end
+        end
+        if count>=64 and not G.observedNames[guid] then G.observedNames[oldest]=nil end
+        G.observedNames[guid]={name=name,at=GetTime()}
+    end
+    if G.options.hidden[key] then return end
     G.sightings[key]={where=G.Place(),at=C.Now()}
     if G.options.sightingAlerts and (not G.seenAlert[key] or GetTime()-G.seenAlert[key]>60) then
         G.seenAlert[key]=GetTime()
+        G.SightingSound()
         B.Chat.Sighted(name,G.sightings[key].where,person.open)
         if B.GrudgeUI then B.GrudgeUI.Notify(G.Phrase("sighted"),name.." - "..person.open.." debts unpaid","sighted") end
     end

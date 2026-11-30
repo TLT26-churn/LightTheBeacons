@@ -1,5 +1,23 @@
 # Release notes
 
+## 1.9.1-test.1 — Honor-system resolutions and grudge alerts (local test)
+
+- Count manual Mark avenged completions alongside detected kills on the lifetime
+  leaderboard. Include already-saved manual resolutions automatically, preserve
+  their manual labels, and keep one point per grudge. Deleting a resolved entry
+  still removes its point. Authors can manually resolve their own entries too.
+- Register Forever's standalone PARTY_KILL event with attacker/victim GUIDs.
+  Automatic resolution no longer depends on the unavailable legacy combat-log
+  reader. Match the victim to an existing grudge, reject restricted identities
+  and groupmate kills, and deduplicate native/legacy reports of the same kill.
+- Allow Shift-dragging grudge popups, with per-character saved positions and
+  Move popup / Reset position controls under native Grudges settings.
+- Add an enabled-by-default native raid-warning cue for enemy sightings. Add
+  an independent sound toggle and a 10-second configurable cross-enemy cooldown;
+  retain the one-minute-per-enemy limit and existing mute/hidden-enemy controls.
+- Update participating guildmates for consistent honor-system scores; 1.9.0
+  continues to exclude manual completions from its own leaderboard display.
+
 ## 1.9.0 — Lifetime leaderboard and permanent guild ledgers
 
 - Add a dedicated Leaderboard tab with lifetime verified grudge resolutions,

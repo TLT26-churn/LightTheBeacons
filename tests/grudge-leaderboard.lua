@@ -34,7 +34,7 @@ check(A.Leaderboard()[1].count==2 and A.Leaderboard()[1].records[1].entry.id==se
 a.advance(3)
 local manual=assert(A.Inscribe("Sample Rival","A manually confirmed defeat."));deliver(a,b,manual)
 b.advance(3);local manualSeal=assert(K.Avenge(manual.id));deliver(b,a,manualSeal)
-check(A.Leaderboard()[1].count==2,"Manual Mark avenged actions never award leaderboard points")
+check(A.Leaderboard()[1].count==3,"Manual Mark avenged actions award one honor-system leaderboard point")
 check(not K.Avenge(manual.id,guid,"kill"),"A manual resolution cannot be upgraded into an extra score")
 
 -- History can arrive before the inscription, through another guild cache.
@@ -53,24 +53,24 @@ A.options.hidden[a.B.Protocol.Identity(first.enemy)]=true
 local U=a.B.GrudgeUI;U.Toggle(true);U.leaderboardTab.scripts.OnClick()
 check(U.mode=="leaderboard" and U.leaderboard:IsShown() and not U.index:IsShown() and not U.read:IsShown()
     and not U.compose:IsShown(),"Leaderboard has its own mutually exclusive book tab")
-check(U.leaderRows[1].name:GetText()==b.B.name and U.leaderRows[1].count:GetText()==2,
+check(U.leaderRows[1].name:GetText()==b.B.name and U.leaderRows[1].count:GetText()==3,
     "The book shows the avenger's name and verified total")
-check(U.resolutionRows[1].author:GetText()=="For "..a.B.name and U.resolutionRows[1].enemy:GetText()=="Hidden enemy"
-    and not U.resolutionRows[1].enabled,"Hidden enemies retain their score without exposing their name or opening their folio")
-check(U.leaderSummary:GetText():find("lifetime",1,true) and U.leaderSummary:GetText():find("Manual marks excluded",1,true),
-    "The visible summary explains lifetime scores and the manual-resolution exclusion")
-A.options.hidden={};U.Refresh();U.resolutionRows[1].scripts.OnClick(U.resolutionRows[1])
+check(U.resolutionRows[2].author:GetText()=="For "..a.B.name and U.resolutionRows[2].enemy:GetText()=="Hidden enemy"
+    and not U.resolutionRows[2].enabled,"Hidden enemies retain their score without exposing their name or opening their folio")
+check(U.leaderSummary:GetText():find("lifetime",1,true) and U.leaderSummary:GetText():find("manual completions count",1,true),
+    "The visible summary explains lifetime scores and the honor-system manual-resolution inclusion")
+A.options.hidden={};U.Refresh();U.resolutionRows[2].scripts.OnClick(U.resolutionRows[2])
 check(U.mode=="person" and U.Record().entry.id==second.id,"Clicking a resolution opens that exact grudge, not just its enemy")
 U.Mode("leaderboard");U.Mode("inscribe")
 check(not U.leaderboard:IsShown() and U.compose:IsShown(),"Switching out of the leaderboard hides its contents")
 a.advance(3);assert(A.Edit(first.id,"Corrected caravan report."))
-check(A.Leaderboard()[1].count==2,"Editing the grievance does not change the avenger's score")
+check(A.Leaderboard()[1].count==3,"Editing the grievance does not change the avenger's score")
 a.advance(3);local deletion=assert(A.Withdraw(first.id));deliver(a,b,deletion)
-check(A.Leaderboard()[1].count==1 and K.Leaderboard()[1].count==1,"A deleted grudge is removed from both clients' scores")
+check(A.Leaderboard()[1].count==2 and K.Leaderboard()[1].count==2,"A deleted grudge is removed from both clients' scores")
 deliver(b,a,seal)
-check(A.Leaderboard()[1].count==1,"A replay cannot resurrect credit for a deleted entry")
+check(A.Leaderboard()[1].count==2,"A replay cannot resurrect credit for a deleted entry")
 a.s.time=a.s.time+365*86400
-check(A.Leaderboard()[1].count==1 and #A.Leaderboard()[1].records==1,"Full resolution details remain available after a year")
+check(A.Leaderboard()[1].count==2 and #A.Leaderboard()[1].records==2,"Full resolution details remain available after a year")
 U.Mode("leaderboard")
 check(not U.emptyLeaders:IsShown() and U.resolutionRows[1]:IsShown() and U.leaderRows[1]:IsShown()
     and not U.nextLeaders.enabled and not U.nextResolutions.enabled,"Lifetime credit and details remain visible with inactive single-page pagination")

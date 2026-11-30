@@ -270,35 +270,36 @@ name. Every entry shows its author, date, zone and whether it is not yet avenged
 avenged; an avenged entry also shows the avenger, date and zone. Index and folio
 pages use the book's native page arrows.
 
-The separate **Leaderboard** tab ranks guildmates by verified grudge resolutions.
-A confirmed killing blow that resolves one open grudge earns its killer one
-point, including when answering another member's grievance. Manual **Mark
-avenged** actions earn no points. Select a guildmate to read their
-resolutions, with the original author's name, enemy and resolution date; click a
-resolution to open that exact entry. Rankings and history have separate page
-arrows, and tied scores share the same rank.
+The separate **Leaderboard** tab ranks guildmates by lifetime grudge resolutions
+on the **honor system**. Automatic detected kills and manual **Mark avenged**
+completions both award one point to the recorded avenger. Each grudge counts once.
+Already-saved manual completions are included automatically after updating;
+they do not need to be marked again. Select a guildmate to read whose grudges
+they answered, with **Detected kill** or **Manual completion** labels, then click
+an entry to open it. Rankings and resolution details have separate page arrows;
+tied scores share the same rank.
 
-Scores are lifetime totals for this guild. Available verified resolutions are
-imported automatically into compact, uniquely keyed credit records. Duplicate
-packets, overlapping history caches and reloads cannot add a second point for
-the same resolution. Already-purged history cannot be reconstructed.
+Scores are lifetime totals for this guild. Available resolutions are captured
+in compact, uniquely keyed credit records. Duplicate packets, overlapping caches
+and reloads cannot add a second point for the same grudge. Competing completions
+retain the earliest accepted attribution. One automatically detected killing blow
+still settles only one oldest open debt. Already-purged history requires another
+surviving copy or a private backup.
+
 Editing an entry keeps its credit. Full records and scores have no automatic
 expiry or record-count cap. Deliberate deletion by its author or a guildmate with
 delete permission removes the point. Authorized deletion receipts prevent replay.
 Local enemy filters do not affect rankings, but hidden enemies stay concealed in
 resolution details. Scores can differ while guild history is still syncing.
-Updated guildmates exchange lifetime receipts using the existing paced guild
-transport. Older versions continue receiving ordinary history; they still apply their own
-old retention limits and cannot relay compact lifetime scores. Update all participants. As with the
-existing ledger, "verified" distinguishes recorded combat-log killing blows
-from manual marks; cached history still trusts guild peers and is not
-server-certified. Missed deletion receipts need their author or an updated,
-currently authorized moderator online to vouch for them.
+All participants should update for consistent scoring: **1.9.0 excludes manual
+completions from its totals**, and versions before 1.9.0 also expire old records.
+History trusts guild peers; manual completion is an honor-system claim, not
+server-certified combat evidence. Missed deletion receipts need their author or
+an updated, currently authorized moderator online to vouch for them.
 
-Any guildmate can **Mark avenged** after witnessing the enemy's defeat.
-The confirmation records one victory against one selected debt, preserves the
-original words, and adds an attributed wax seal. Manual records are identified
-as manually witnessed victories. Authors can **Edit** the grievance text or
+Any guildmate can **Mark avenged**, including resolving their own entry.
+The confirmation awards one point to that player, preserves the original words,
+and adds an attributed manual-completion seal. Authors can **Edit** the grievance text or
 **Delete** their own entries, including avenged entries. Edits preserve the
 original enemy, author, date, location and text and identify the latest editor.
 Deletion hides the entry with a shared tombstone; it cannot forcibly erase
@@ -386,8 +387,12 @@ previously enabled recording moves to Ask first.
 Book settings also default to guild sharing, automatic recording of your own
 confirmed killing blows, target/mouseover warnings and grudge notices. These
 are independent of the beacon's automatic-call setting (which defaults to off).
-Automatic vengeance needs your own readable `PARTY_KILL` event against a known
-enemy; party participation is not treated as your kill. One kill settles the
+Automatic vengeance listens to Forever's native `PARTY_KILL(attackerGUID, targetGUID)`
+event, even when legacy combat-log access is absent or restricted. It requires
+a readable attacker GUID matching your character and a player victim matching
+an open grudge. Known GUIDs, exact target identities, a short-lived observation
+cache or the public GUID-name lookup identify the victim; names are never guessed.
+Party participation alone is not treated as your killing blow. One kill settles the
 oldest unpaid debt, and repeated evidence is deduplicated. If the game restricts
 attribution, use manual inscription/vengeance. No secure/internal combat API is used.
 
@@ -399,8 +404,18 @@ as long as the enemy remains in the book, so the index and enemy folio can show
 debtor in your index and sightings locally. Restore hidden names in Settings.
 Turning off **Use the guild-shared book** pauses receiving, sending and automatic
 recording and makes saved pages read-only. The native **Phrases** subcategory offers optional themed wording; concise notifications are the default.
-“All grudges avenged” appears only when a debtor has no unpaid entries. Notices use one bottom-screen slot;
-the existing beacon alert mute also suppresses them.
+“All grudges avenged” appears only when a debtor has no unpaid entries. Notices
+share one popup. **Shift-drag** the popup to move it, or use **Grudges → Move popup**
+in native settings to position it while no alert is active. Click when done.
+Position is saved per character; **Reset position** restores bottom-center.
+
+**Sound when a debtor is seen** defaults on and uses WoW's native raid-warning
+cue. It is independent of beacon horns and popup visibility, so it still sounds
+while the book is open. **Enemy sighting sound cooldown** defaults to 10 seconds
+between different enemies and can be set from 0 to 120 seconds. The existing
+one-minute-per-enemy sighting limit remains. Disabling sighting warnings, hiding
+an enemy, pausing the book, or muting all beacon alerts suppresses the sound.
+No audio recordings are bundled.
 
 The ledger uses `LTBGR1` on the hidden `GUILD` addon-data channel. It sends no
 ordinary chat. Records include a guild identifier, author, event ID/time, enemy

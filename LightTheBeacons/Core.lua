@@ -1,7 +1,7 @@
 local addon, B = ...
 _G.LightTheBeacons=B
 local C,P,R=B.Client,B.Protocol,B.Routing
-B.version="1.9.0"
+B.version="1.9.1-test.1"
 BINDING_HEADER_LIGHT_THE_BEACONS="Light the Beacons"
 BINDING_NAME_LTB_TOGGLE="Open Light the Beacons"
 BINDING_NAME_LTB_LIGHT="Light my beacon"
@@ -384,7 +384,7 @@ if type(CombatLogGetCurrentEventInfo)=="function" or (C_CombatLog and type(C_Com
 end
 -- Optional registrations cannot prevent the slash command from loading on a
 -- client build that renames a skill/spell event.
-for _,event in ipairs({"SKILL_LINES_CHANGED","SPELLS_CHANGED","PLAYER_TARGET_CHANGED","UPDATE_MOUSEOVER_UNIT"}) do pcall(frame.RegisterEvent,frame,event) end
+for _,event in ipairs({"SKILL_LINES_CHANGED","SPELLS_CHANGED","PLAYER_TARGET_CHANGED","UPDATE_MOUSEOVER_UNIT","PARTY_KILL"}) do pcall(frame.RegisterEvent,frame,event) end
 frame:SetScript("OnEvent",function(_,event,...)
     if event=="ADDON_LOADED" then if ...==addon and IsLoggedIn and IsLoggedIn() then B.Initialize() end;return end
     if event=="PLAYER_LOGIN" then B.Initialize();return end
@@ -395,6 +395,7 @@ frame:SetScript("OnEvent",function(_,event,...)
         if P.Plain(prefix) and prefix==B.Grudges.prefix and P.Plain(channel) and channel=="GUILD" then B.Grudges.Receive(msg,sender,channel) end
         if P.Plain(prefix) and prefix==B.GrudgePermissions.prefix then B.GrudgePermissions.Receive(msg,sender,channel) end
     elseif event=="COMBAT_LOG_EVENT_UNFILTERED" then C.ReadCombatEvent()
+    elseif event=="PARTY_KILL" then B.Grudges.PartyKill(...)
     elseif event=="PLAYER_DEAD" then B.Death()
     elseif event=="PLAYER_TARGET_CHANGED" then B.Grudges.ObserveUnit("target")
     elseif event=="UPDATE_MOUSEOVER_UNIT" then B.Grudges.ObserveUnit("mouseover")

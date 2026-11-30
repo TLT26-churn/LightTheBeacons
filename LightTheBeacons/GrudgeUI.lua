@@ -98,6 +98,19 @@ local function countPeople()
 end
 function U.Person() return U.selected and G.people and G.people[U.selected] end
 function U.Record() local p=U.Person();return p and p.debts[U.debt] end
+function U.RestorePopupPosition()
+    if not U.toast then return end
+    U.toast:ClearAllPoints()
+    local pos=G.options.popupPosition
+    if pos then U.toast:SetPoint("CENTER",UIParent,"BOTTOMLEFT",pos.x*UIParent:GetWidth(),pos.y*UIParent:GetHeight())
+    else U.toast:SetPoint("BOTTOM",UIParent,"BOTTOM",0,160) end
+end
+function U.MovePopup()
+    if SettingsPanel then C.Call(HideUIPanel,SettingsPanel) end
+    U.Create();U.positioningPopup=true;U.toastTitle:SetText("Grudge popup position")
+    U.toastBody:SetText("Drag to move. Click when done; right-click to close.")
+    U.toast:Show()
+end
 function U.Reset()
     U.selected=nil;U.indexPage=1;U.recordPage=1;U.debt=1;U.query="";U.confirming=nil;U.deathDraft=nil;U.editing=nil;U.mode="index"
     U.leaderPage=1;U.resolutionPage=1;U.selectedLeader=nil
@@ -279,7 +292,7 @@ function U.Create()
         row:SetScript("OnClick",function(self) if self.key then U.selectedLeader=self.key;U.resolutionPage=1;U.Refresh() end end)
     end
     U.emptyLeaders=bookLabel(U.leaderboard,52,206,370,150,16,"body",faded,"CENTER")
-    U.emptyLeaders:SetText("No verified resolutions yet.\n\nA confirmed killing blow against a recorded enemy resolves one open grudge and earns one point.")
+    U.emptyLeaders:SetText("No resolutions yet.\n\nResolve a grudge automatically with a detected kill or use Mark avenged. Both earn one point on the honor system.")
     U.prevLeaders=pageButton(U.leaderboard,-1,151,500,function() U.leaderPage=U.leaderPage-1;U.selectedLeader=nil;U.resolutionPage=1;U.Refresh() end)
     U.leaderCount=bookLabel(U.leaderboard,191,507,88,18,12,"body",faded,"CENTER")
     U.nextLeaders=pageButton(U.leaderboard,1,287,500,function() U.leaderPage=U.leaderPage+1;U.selectedLeader=nil;U.resolutionPage=1;U.Refresh() end)
@@ -298,11 +311,11 @@ function U.Create()
         row:SetScript("OnClick",function(self) if self.recordID then U.SelectResolution(self.recordID) end end)
     end
     U.leaderHelp=bookLabel(U.leaderboard,530,200,380,170,14,"body",faded,"CENTER")
-    U.leaderHelp:SetText("One lifetime point per grudge resolved with a verified killing blow.\n\nManual marks do not earn points.\n\nGrudges and points do not expire. Deleting a resolved grudge removes its point.")
+    U.leaderHelp:SetText("One lifetime point per resolved grudge.\n\nDetected kills and manual completions both count on the honor system.\n\nGrudges and points do not expire. Deleting a resolved grudge removes its point.")
     U.prevResolutions=pageButton(U.leaderboard,-1,639,500,function() U.resolutionPage=U.resolutionPage-1;U.Refresh() end)
     U.resolutionCount=bookLabel(U.leaderboard,679,507,88,18,12,"body",faded,"CENTER")
     U.nextResolutions=pageButton(U.leaderboard,1,775,500,function() U.resolutionPage=U.resolutionPage+1;U.Refresh() end)
-    tooltip(U.leaderboardTab,"Lifetime grudge resolutions","One lifetime point per grudge resolved by a confirmed killing blow. Manual marks do not count. History does not expire; deliberate deletion removes its points. Guildmates need a lifetime-capable version to share archived scores.")
+    tooltip(U.leaderboardTab,"Lifetime grudge resolutions","One lifetime point per resolved grudge. Detected kills and manual completions both count on the honor system. History does not expire; deliberate deletion removes its points. Guildmates need a lifetime-capable version to share archived scores.")
 
     U.read=CreateFrame("Frame",nil,U.pagePanel);U.read:SetAllPoints(U.pagePanel)
     U.back=nativeButton(U.read,"< Enemies",30,24,100,26,function() U.Mode("index") end)
@@ -372,12 +385,29 @@ function U.Create()
     end)
 
     local toast=CreateFrame("Button",nil,UIParent,"BackdropTemplate");U.toast=toast
-    toast:SetSize(460,82);toast:SetPoint("BOTTOM",UIParent,"BOTTOM",0,160);toast:SetFrameStrata("DIALOG")
+    toast:SetSize(460,82);toast:SetFrameStrata("DIALOG");toast:SetMovable(true);toast:SetClampedToScreen(true);toast:EnableMouse(true)
+    U.RestorePopupPosition();toast:RegisterForDrag("LeftButton")
     toast:SetBackdrop({bgFile=B.MediaPaths["UI-DialogBox-Background"],edgeFile=B.MediaPaths["UI-DialogBox-Border"],tile=true,tileSize=32,edgeSize=16})
     toast:SetBackdropColor(.12,.08,.05,1);toast:SetBackdropBorderColor(.40,.29,.18,1)
     U.toastTitle=label(toast,17,14,426,31,20,"body",brass);U.toastBody=label(toast,17,48,426,24,13,"body",brass)
-    toast:RegisterForClicks("LeftButtonUp","RightButtonUp");toast:SetScript("OnClick",function(_,mouse) toast:Hide();if mouse~="RightButton" then U.Toggle(true) end end)
-    toast:SetScript("OnUpdate",function() if GetTime()>=(U.toastUntil or 0) then toast:Hide() end end);toast:Hide();f:Hide();U.ApplyTheme()
+    toast:SetScript("OnDragStart",function(self)
+        if U.positioningPopup or IsShiftKeyDown and IsShiftKeyDown() then self.dragging=true;self:StartMoving() end
+    end)
+    toast:SetScript("OnDragStop",function(self)
+        if not self.dragging then return end
+        self:StopMovingOrSizing();self.dragging=nil;self.ignoreClickUntil=GetTime()+.3
+        local x,y=self:GetCenter();local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+        if P.Number(x,0,w) and P.Number(y,0,h) and w>0 and h>0 then G.options.popupPosition={x=x/w,y=y/h} end
+        U.RestorePopupPosition();U.toastUntil=GetTime()+8
+    end)
+    toast:RegisterForClicks("LeftButtonUp","RightButtonUp");toast:SetScript("OnClick",function(self,mouse)
+        if self.dragging or self.ignoreClickUntil and GetTime()<self.ignoreClickUntil or IsShiftKeyDown and IsShiftKeyDown() then return end
+        local moving=U.positioningPopup;toast:Hide();if not moving and mouse~="RightButton" then U.Toggle(true) end
+    end)
+    toast:SetScript("OnHide",function(self) if self.dragging then self:StopMovingOrSizing();self.dragging=nil end;U.positioningPopup=nil end)
+    toast:SetScript("OnUpdate",function() if not U.positioningPopup and not toast.dragging and GetTime()>=(U.toastUntil or 0) then toast:Hide() end end)
+    tooltip(toast,"Grudge notification","Shift-drag to move. Left-click to open Grudges; right-click to dismiss. Position is saved for this character.")
+    toast:Hide();f:Hide();U.ApplyTheme()
 end
 
 function U.PromptDeath(draft)
@@ -399,7 +429,7 @@ function U.Notify(title,body,kind)
     U.notice=title.." "..body;U.noticeUntil=GetTime()+10
     if U.frame and U.frame:IsShown() then U.status:SetText(U.notice);return end
     if not G.options.notices or B.db.muteBeacons then return end
-    U.Create();if U.lastToast and GetTime()-U.lastToast<3 then return end
+    U.Create();if U.positioningPopup or U.lastToast and GetTime()-U.lastToast<3 then return end
     U.lastToast=GetTime();U.toastTitle:SetText(title);U.toastBody:SetText(body);U.toastUntil=GetTime()+8;U.toast:Show();if kind=="avenged" then B.Sound(false,true) end
 end
 
@@ -414,24 +444,24 @@ function U.RefreshLeaderboard()
     if not selected then
         selected=leaders[(U.leaderPage-1)*8+1];U.selectedLeader=selected and selected.key;U.resolutionPage=1
     end
-    U.leaderSummary:SetText(total.." lifetime resolutions  |  "..#leaders.." guildmates\nManual marks excluded")
+    U.leaderSummary:SetText(total.." lifetime resolutions  |  "..#leaders.." guildmates\nHonor system - manual completions count")
     for i,row in ipairs(U.leaderRows) do
         local member=leaders[(U.leaderPage-1)*8+i];row:SetShown(member~=nil);row.key=member and member.key
         row.selected:SetShown(member and member.key==U.selectedLeader or false)
         if member then
             row.rank:SetText(member.rank);row.name:SetText(member.name);row.count:SetText(member.count)
-            tooltip(row,member.name,member.count.." verified "..(member.count==1 and "resolution" or "resolutions")..". Select to read whose grudges they answered.")
+            tooltip(row,member.name,member.count.." lifetime "..(member.count==1 and "resolution" or "resolutions")..". Select to read whose grudges they answered.")
             row:HookScript("OnEnter",function(self) self.hover:Show() end)
             row:HookScript("OnLeave",function(self) self.hover:Hide() end)
         end
     end
     U.emptyLeaders:SetShown(#leaders==0)
     U.prevLeaders:SetEnabled(U.leaderPage>1);U.nextLeaders:SetEnabled(U.leaderPage<pages);U.leaderCount:SetText(U.leaderPage.." / "..pages)
-    U.resolver:SetText(selected and selected.name or "Verified kills only")
+    U.resolver:SetText(selected and selected.name or "Honor-system resolutions")
     local records=selected and selected.records or {};local recordPages=math.max(1,math.ceil(#records/4))
     U.leaderHelp:SetShown(#records==0)
     U.leaderHelp:SetText(selected and (selected.count.." lifetime "..(selected.count==1 and "resolution" or "resolutions")..".\n\nThe original grudge details are not available on this character. Sync may recover them from a guildmate who still has them. Lifetime credit remains.") or
-        "One lifetime point per verified resolution.\n\nManual marks do not earn points.\n\nGrudges and points do not expire. Deleting a resolved grudge removes its point.")
+        "One lifetime point per resolution.\n\nDetected kills and manual completions both count on the honor system.\n\nGrudges and points do not expire. Deleting a resolved grudge removes its point.")
     U.resolutionPage=math.max(1,math.min(recordPages,U.resolutionPage))
     for i,row in ipairs(U.resolutionRows) do
         local r=records[(U.resolutionPage-1)*4+i];row:SetShown(r~=nil);row.recordID=r and r.entry.id
@@ -439,7 +469,7 @@ function U.RefreshLeaderboard()
             local hidden=G.options.hidden[P.Identity(r.entry.enemy)]
             row.author:SetText("For "..r.entry.author)
             row.enemy:SetText(hidden and "Hidden enemy" or r.entry.enemy)
-            row.when:SetText(formatDate(r.seal.at).."  |  Verified kill")
+            row.when:SetText(formatDate(r.seal.at).."  |  "..(r.seal.evidence=="kill" and "Detected kill" or "Manual completion"))
             row:SetEnabled(not hidden)
             tooltip(row,hidden and "Hidden enemy" or r.entry.enemy,hidden and "Unhide this enemy in settings to open the entry." or ("Resolved by "..r.seal.author.." for "..r.entry.author..". Click to open the recorded grudge."))
             row:HookScript("OnEnter",function(self) if self.recordID then self.hover:Show() end end)
@@ -484,7 +514,7 @@ function U.Refresh()
                 row.prose:SetText(record.revision and record.revision.note or entry.note);row.signature:SetText("Entered by "..entry.author.." - "..shortDate(entry.at).." - "..entry.where)
                 row.revision:SetText(record.revision and ("Edited by "..record.revision.author.." - "..shortDate(record.revision.at)) or "")
                 row.result:SetText(record.seal and ("Avenged by "..record.seal.author.."\n"..shortDate(record.seal.at).." - "..record.seal.where) or "Awaiting an answer")
-                local mine=P.Identity(entry.author)==B.me;row.avenge:SetShown(not record.seal and not mine);row.avenge:SetEnabled(G.Active() and true or false)
+                row.avenge:SetShown(not record.seal);row.avenge:SetEnabled(G.Active() and true or false)
                 row.edit:SetShown(B.GrudgePermissions.CanChange(record,"edit"));row.edit:SetEnabled(G.Active() and true or false)
                 row.withdraw:SetShown(B.GrudgePermissions.CanChange(record,"delete"));row.withdraw:SetEnabled(G.Active() and true or false)
             end
@@ -494,7 +524,7 @@ function U.Refresh()
     U.confirm:SetShown(U.confirming~=nil and U.mode=="person")
     if U.confirming then
         local withdraw=U.confirming.kind=="withdraw"
-        U.confirmText:SetText(withdraw and "Delete this entry from the shared ledger? A deletion record prevents older copies from restoring it." or "Confirm this enemy's defeat? This keeps the original grievance and records who avenged it.")
+        U.confirmText:SetText(withdraw and "Delete this entry from the shared ledger? A deletion record prevents older copies from restoring it." or "Confirm that you resolved this grudge? This records a manual completion and awards you one leaderboard point on the honor system.")
         local text=withdraw and "Delete entry" or "Mark avenged";U.accept:SetText(text);if U.accept.caption then U.accept.caption:SetText(text) end
     end
     local editing=U.editing and G.entries[U.editing]
