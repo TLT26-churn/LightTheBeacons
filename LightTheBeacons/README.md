@@ -20,6 +20,10 @@ A private guild call for aid for **World of Warcraft: Forever (interface 16001)*
 Sound the horn, rally guildmates who use the addon, and follow a travel route
 based on the responding character's discovered flight points.
 
+Zone-map markers use WoW's native group-member drawing layer so exploration and
+fog artwork cannot cover guildmates, Friends or beacon symbols. This is fixed
+in 1.9.2 and does not require a map addon.
+
 ## Install
 
 Extract the `LightTheBeacons` folder into:

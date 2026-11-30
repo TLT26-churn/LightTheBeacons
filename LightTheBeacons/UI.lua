@@ -609,7 +609,7 @@ function U.MapPins()
             i=i+1;local pin=U.pins[i]
             if not pin then
                 pin=CreateFrame("Button",nil,canvas);pin:SetSize(24,24)
-                pin:SetNormalTexture(asset("RoyalBrazier"));pin:SetFrameLevel(canvas:GetFrameLevel()+15)
+                pin:SetNormalTexture(asset("RoyalBrazier"))
                 pin.count=text(pin,10,12,24,14,10,gold,"CENTER")
                 pin:SetScript("OnClick",function(self) if self.group then B.Select(B.GroupSelection(self.group));U.options=false;U.Refresh();U.frame:Show() end end)
                 pin:SetScript("OnEnter",function(self)
@@ -624,7 +624,7 @@ function U.MapPins()
                 pin:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
                 U.pins[i]=pin
             end
-            pin:SetParent(canvas);pin:SetFrameLevel(canvas:GetFrameLevel()+15)
+            pin:SetParent(canvas);pin:SetFrameLevel(U.MapPinFrameLevel(canvas,true))
             local factor=U.MapIconFactor(canvas);pin:SetSize(24*factor,24*factor)
             pin.count:SetText(#group.callers>1 and tostring(#group.callers) or "")
             pin.count:SetFont("Fonts\\FRIZQT__.TTF",10*factor,"");T.TrackFont(pin.count,10*factor,"Fonts\\FRIZQT__.TTF","",true)

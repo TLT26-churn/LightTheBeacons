@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.9.2 — Keep guild markers above zone-map artwork
+
+- Fix guildmate and Friend markers disappearing beneath native exploration and fog
+  overlays on zone maps, including Winterspring and Felwood. World/city markers
+  could remain visible, with different results between characters.
+- Use the world map’s native group-member drawing layer and refresh it when the
+  canvas changes. Beacon markers stay above guildmate markers.
+- Preserve coordinates, marker sizes, per-player filters, saved settings and guild
+  ledgers. No map addon is required for the fix.
+
 ## 1.9.1 — Honor-system resolutions and grudge alerts
 
 - Count manual Mark avenged completions alongside detected kills on the lifetime

@@ -1075,6 +1075,7 @@ local function snapshot(c,target,path)
 end
 assert(loadfile("tests/pve-death-guards.lua"))(client,check)
 local groupPreview=assert(loadfile("tests/beacon-settings.lua"))(client,check)
+assert(loadfile("tests/map-pin-layers.lua"))(client,check)
 assert(loadfile("tests/chat-notices.lua"))(client,check)
 assert(loadfile("tests/native-settings.lua"))(client,check)
 assert(loadfile("tests/grudge-permissions.lua"))(client,check)

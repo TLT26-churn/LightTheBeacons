@@ -44,6 +44,17 @@ function U.MapIconFactor(canvas)
     local ratio=P.Number(base,.01,100) and P.Number(scale,.01,100) and base/scale or 1
     return (B.db.mapIconScale or 75)/100*ratio
 end
+function U.MapPinFrameLevel(canvas,beacon)
+    -- Zone exploration/fog textures are native pins, around level 2000. Merely
+    -- placing our buttons above the canvas leaves them underneath that artwork.
+    -- Re-read the manager when refreshing: map skins may change its ordering.
+    local manager=WorldMapFrame and C.Call(WorldMapFrame.GetPinFrameLevelsManager,WorldMapFrame)
+    local level=type(manager)=="table" and P.Plain(manager) and
+        C.Call(manager.GetValidFrameLevel,manager,"PIN_FRAME_LEVEL_GROUP_MEMBER")
+    local base=canvas:GetFrameLevel()+14
+    if P.Number(level,0,65534) then base=math.max(base,level) end
+    return base+(beacon and 1 or 0)
+end
 local function checkbox(parent,label,description,y,fn)
     local c=CreateFrame("CheckButton",nil,parent);c:SetPoint("TOPLEFT",16,-y);c:SetSize(24,24)
     c:SetNormalTexture(asset("UI-CheckBox-Up"));c:SetCheckedTexture(asset("UI-CheckBox-Check"))
@@ -276,7 +287,7 @@ function U.LocationPins()
                     T.ApplyIcon(pin.icon,"crest")
                     pin.icon:SetSize(20*factor,24*factor);pin.icon:SetPoint("TOPLEFT",0,0)
                 end
-                pin:SetParent(canvas);pin:SetFrameLevel(canvas:GetFrameLevel()+14)
+                pin:SetParent(canvas);pin:SetFrameLevel(U.MapPinFrameLevel(canvas))
                 pin.location=p;pin:ClearAllPoints();pin:SetPoint("CENTER",canvas,"TOPLEFT",x*canvas:GetWidth(),-y*canvas:GetHeight());pin:Show()
             end
         end
