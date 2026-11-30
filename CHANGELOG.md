@@ -1,6 +1,6 @@
 # Release notes
 
-## 1.9.1-test.1 — Honor-system resolutions and grudge alerts (local test)
+## 1.9.1 — Honor-system resolutions and grudge alerts
 
 - Count manual Mark avenged completions alongside detected kills on the lifetime
   leaderboard. Include already-saved manual resolutions automatically, preserve

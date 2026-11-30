@@ -4,7 +4,7 @@ A guild rescue addon for **World of Warcraft: Forever (interface 16001)**.
 Sound a war horn and call your guildmates to your aid, with estimated routes
 based on each responding character’s discovered flight points and trained riding tier.
 
-**Local test build 1.9.1-test.1 (unreleased)** counts automatic and manual grudge
+**[Version 1.9.1](https://github.com/TLT26-churn/LightTheBeacons/releases/tag/v1.9.1)** counts automatic and manual grudge
 completions on the honor system. Already-saved manual completions now earn a point;
 each grudge counts once, and the UI distinguishes manual completions from detected
 kills. It also fixes automatic kill detection through Forever's standalone kill

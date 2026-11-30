@@ -1,5 +1,5 @@
 Light the Beacons — player privacy information
-Version 1.9.1-test.1 / 2026-11-29
+Version 1.9.1 / 2026-11-29
 
 What leaves your client
 All addon transmissions use WoW's GUILD addon-data channel (LTB1 for beacons and
