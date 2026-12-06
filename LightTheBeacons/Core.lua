@@ -1,7 +1,7 @@
 local addon, B = ...
 _G.LightTheBeacons=B
 local C,P,R=B.Client,B.Protocol,B.Routing
-B.version="1.9.2"
+B.version="1.10.0-test.1"
 BINDING_HEADER_LIGHT_THE_BEACONS="Light the Beacons"
 BINDING_NAME_LTB_TOGGLE="Open Light the Beacons"
 BINDING_NAME_LTB_LIGHT="Light my beacon"
@@ -314,6 +314,7 @@ function B.GuildChanged()
     if B.db.guild~=guild then B.db.active=nil;B.db.guild=guild end
     B.RestoreOwn()
     B.Grudges.GuildChanged()
+    B.Allies.GuildChanged()
 end
 function B.Initialize()
     if B.db then return end
@@ -353,11 +354,12 @@ function B.Initialize()
     if not P.Number(B.db.lastSent,0,C.Now()) then B.db.lastSent=nil end
     B.session=P.NewSession();B.nonce=math.random(100000,999999)
     C.CaptureLivingRecap()
-    B.me,B.name=C.Me();B.GuildChanged();B.InitializeSocial();B.Chat.Initialize();B.Grudges.Initialize();B.Theme.Initialize()
+    B.me,B.name=C.Me();B.GuildChanged();B.InitializeSocial();B.Chat.Initialize();B.Grudges.Initialize();B.Allies.Initialize();B.Theme.Initialize()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
         C.Call(C_ChatInfo.RegisterAddonMessagePrefix,P.prefix)
         C.Call(C_ChatInfo.RegisterAddonMessagePrefix,B.Grudges.prefix)
         C.Call(C_ChatInfo.RegisterAddonMessagePrefix,B.GrudgePermissions.prefix)
+        C.Call(C_ChatInfo.RegisterAddonMessagePrefix,B.Allies.prefix)
     end
     B.UI.Create()
     B.Settings.Initialize()
@@ -394,11 +396,12 @@ frame:SetScript("OnEvent",function(_,event,...)
         if P.Plain(prefix) and prefix==P.prefix and P.Plain(channel) and channel=="GUILD" then B.Receive(msg,sender,channel) end
         if P.Plain(prefix) and prefix==B.Grudges.prefix and P.Plain(channel) and channel=="GUILD" then B.Grudges.Receive(msg,sender,channel) end
         if P.Plain(prefix) and prefix==B.GrudgePermissions.prefix then B.GrudgePermissions.Receive(msg,sender,channel) end
+        if P.Plain(prefix) and prefix==B.Allies.prefix then B.Allies.Receive(msg,sender,channel) end
     elseif event=="COMBAT_LOG_EVENT_UNFILTERED" then C.ReadCombatEvent()
     elseif event=="PARTY_KILL" then B.Grudges.PartyKill(...)
     elseif event=="PLAYER_DEAD" then B.Death()
-    elseif event=="PLAYER_TARGET_CHANGED" then B.Grudges.ObserveUnit("target")
-    elseif event=="UPDATE_MOUSEOVER_UNIT" then B.Grudges.ObserveUnit("mouseover")
+    elseif event=="PLAYER_TARGET_CHANGED" then B.Grudges.ObserveUnit("target");B.Allies.ObserveUnit("target")
+    elseif event=="UPDATE_MOUSEOVER_UNIT" then B.Grudges.ObserveUnit("mouseover");B.Allies.ObserveUnit("mouseover")
     elseif event=="TAXIMAP_OPENED" then C.TaxiOpened()
     elseif event=="TAXIMAP_CLOSED" then C.TaxiClosed()
     elseif event=="TAXI_NODE_STATUS_CHANGED" then C.RefreshFlights()
@@ -433,7 +436,7 @@ local elapsed=0
 frame:SetScript("OnUpdate",function(_,delta)
     if not B.db then return end
     B.DeathUI.Tick(delta)
-    B.Grudges.Tick()
+    B.Grudges.Tick();B.Allies.Tick()
     elapsed=elapsed+delta;if elapsed<1 then return end;elapsed=0
     if B.guildPending and GetTime()>=(B.nextGuildRetry or 0) then B.GuildChanged() end
     local now=C.Now();P.Prune(B.session,now)
@@ -459,6 +462,7 @@ SlashCmdList.LIGHTTHEBEACONS=function(input)
     elseif command=="filters" then B.UI.OpenSettingsPage("filters")
     elseif command=="button" then B.db.floatingButton=not B.db.floatingButton;B.UI.Refresh()
     elseif command=="grudges" or command=="book" then B.GrudgeUI.Toggle()
+    elseif command=="allies" then B.AllyUI.Open()
     elseif command=="deathdock" then
         B.db.deathDock=B.db.deathDock==false;B.DeathUI.Refresh()
         B.Print("Dock guild actions below the death window: "..(B.db.deathDock and "on" or "off")..". Blizzard's controls are unchanged.")

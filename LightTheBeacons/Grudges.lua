@@ -207,10 +207,35 @@ function G.Rebuild()
     G.ledgerDigest=G.Hash(ledger)
     G.digest=G.Hash(ledger..(#credits>0 and ("|credits|"..table.concat(credits,",")) or ""))
 end
-function G.List(query)
+function G.Contributors(query)
+    local people={};query=(query or ""):lower()
+    for id,r in pairs(G.entries or {}) do if not G.deleted[id] then
+        local e=r.entry;local key=P.Identity(e.author);local p=people[key]
+        if not p then p={key=key,name=e.author,count=0,open=0,latestAt=0};people[key]=p end
+        p.count=p.count+1;p.open=p.open+(r.seal and 0 or 1);p.latestAt=math.max(p.latestAt,e.at)
+    end end
+    local list={};for _,p in pairs(people) do if query=="" or p.name:lower():find(query,1,true) then list[#list+1]=p end end
+    table.sort(list,function(a,b) return a.count>b.count or a.count==b.count and a.name<b.name end)
+    return list
+end
+function G.List(query,author,sort)
     local out={};query=(query or ""):lower()
-    for key,p in pairs(G.people or {}) do if not G.options.hidden[key] and (query=="" or p.name:lower():find(query,1,true)) then out[#out+1]=p end end
+    for key,p in pairs(G.people or {}) do if not G.options.hidden[key] and (query=="" or p.name:lower():find(query,1,true)) then
+        if author then
+            local filtered={key=p.key,name=p.name,debts={},open=0,firstAt=math.huge,latestAt=0}
+            for _,r in ipairs(p.debts) do if P.Identity(r.entry.author)==author then
+                filtered.debts[#filtered.debts+1]=r;filtered.open=filtered.open+(r.seal and 0 or 1)
+                filtered.firstAt=math.min(filtered.firstAt,r.entry.at);filtered.latestAt=math.max(filtered.latestAt,r.entry.at)
+            end end
+            if #filtered.debts>0 then out[#out+1]=filtered end
+        else out[#out+1]=p end
+    end end
     table.sort(out,function(a,b)
+        if sort=="most" or sort=="fewest" then
+            if #a.debts~=#b.debts then return sort=="most" and #a.debts>#b.debts or sort=="fewest" and #a.debts<#b.debts end
+            return a.name<b.name
+        end
+        if sort=="name" then return a.name<b.name end
         if (a.open>0)~=(b.open>0) then return a.open>0 end
         if a.latestAt~=b.latestAt then return (a.latestAt or 0)>(b.latestAt or 0) end
         return a.name<b.name

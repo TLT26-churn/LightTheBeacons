@@ -80,7 +80,7 @@ local function pageButton(parent,direction,x,y,fn)
     b:SetScript("OnClick",fn);U.skinPageButtons[#U.skinPageButtons+1]=b;return b
 end
 local function tooltip(frame,title,body) B.UI.Widgets.tip(frame,title,body) end
-U.Widgets={label=label,fill=fill,picture=picture,link=link}
+U.Widgets={label=label,fill=fill,picture=picture,link=link,bookLabel=bookLabel,field=field,nativeButton=nativeButton}
 
 local function formatDate(at) return date and date("%d %b %Y, %H:%M",at) or tostring(at) end
 local function shortDate(at) return at and (date and date("%d %b %Y",at) or tostring(at)) or "Unknown" end
@@ -96,7 +96,10 @@ local function countPeople()
     for _,person in pairs(G.people or {}) do enemies=enemies+1;entries=entries+#person.debts;open=open+person.open end
     return enemies,entries,open
 end
-function U.Person() return U.selected and G.people and G.people[U.selected] end
+function U.Person()
+    if U.authorFilter then for _,p in ipairs(G.List(nil,U.authorFilter)) do if p.key==U.selected then return p end end;return end
+    return U.selected and G.people and G.people[U.selected]
+end
 function U.Record() local p=U.Person();return p and p.debts[U.debt] end
 function U.RestorePopupPosition()
     if not U.toast then return end
@@ -112,7 +115,7 @@ function U.MovePopup()
     U.toast:Show()
 end
 function U.Reset()
-    U.selected=nil;U.indexPage=1;U.recordPage=1;U.debt=1;U.query="";U.confirming=nil;U.deathDraft=nil;U.editing=nil;U.mode="index"
+    U.authorMode=false;U.authorFilter=nil;U.selected=nil;U.indexPage=1;U.recordPage=1;U.debt=1;U.query="";U.confirming=nil;U.deathDraft=nil;U.editing=nil;U.mode="index"
     U.leaderPage=1;U.resolutionPage=1;U.selectedLeader=nil
     if U.frame then U.search:SetText("");U.name:SetText("");U.note:SetText("");U.Refresh() end
 end
@@ -122,7 +125,7 @@ function U.Mode(mode)
         if B.Settings and B.Settings.Open and B.Settings.Open(page) then if U.frame then U.frame:Hide() end;return end
     end
     if mode=="book" then mode=U.selected and "person" or "index" end
-    if mode~="index" and mode~="person" and mode~="inscribe" and mode~="leaderboard" then mode="index" end
+    if mode~="index" and mode~="person" and mode~="inscribe" and mode~="leaderboard" and mode~="allies" then mode="index" end
     U.mode=mode;U.confirming=nil;U.deathDraft=nil;U.editing=nil
     if U.confirm then U.confirm:Hide() end
     if mode=="inscribe" then local p=U.Person();U.name:SetText(p and p.name or "");U.note:SetText("") end
@@ -133,6 +136,7 @@ function U.Select(key)
     U.selected=key;U.debt=1;U.recordPage=1;U.mode="person";U.confirming=nil;U.Refresh()
 end
 function U.SelectResolution(id)
+    U.authorFilter=nil;U.authorMode=false
     local r=G.entries[id]
     if not r or G.deleted[id] or G.options.hidden[P.Identity(r.entry.enemy)] then return end
     U.Select(P.Identity(r.entry.enemy))
@@ -242,20 +246,30 @@ function U.Create()
     if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(f) end
     local function hidePortrait(portrait) if portrait then portrait:Hide() end end
     hidePortrait(f.PortraitContainer);hidePortrait(f.Portrait);hidePortrait(f.portrait);hidePortrait(_G.LightTheBeaconsGrudgeBookPortrait)
-    U.indexTab=nativeButton(f,"Ledger",536,26,82,26,function() U.Mode("index") end)
-    U.leaderboardTab=nativeButton(f,"Leaderboard",622,26,126,26,function() U.Mode("leaderboard") end)
+    U.indexTab=nativeButton(f,"Ledger",448,26,82,26,function() U.Mode("index") end)
+    U.leaderboardTab=nativeButton(f,"Leaderboard",534,26,126,26,function() U.Mode("leaderboard") end)
+    U.alliesTab=nativeButton(f,"Allies",664,26,84,26,function() U.Mode("allies") end)
     U.addTab=nativeButton(f,"Add grudge",752,26,104,26,function() U.Mode("inscribe") end)
     U.optionsTab=nativeButton(f,"Options",860,26,82,26,function() U.Mode("settings") end)
-    for _,b in ipairs({U.indexTab,U.leaderboardTab,U.addTab,U.optionsTab}) do if b.caption then B.Theme.Track(b.caption,B.Theme.colors.gold,"text") end end
+    for _,b in ipairs({U.indexTab,U.leaderboardTab,U.alliesTab,U.addTab,U.optionsTab}) do if b.caption then B.Theme.Track(b.caption,B.Theme.colors.gold,"text") end end
 
     U.index=CreateFrame("Frame",nil,U.pagePanel);U.index:SetAllPoints(U.pagePanel)
     bookLabel(U.index,32,30,410,44,34,"title",ink,"CENTER"):SetText("Book of Grudges")
     U.indexSummary=bookLabel(U.index,32,76,410,42,13,"body",faded,"CENTER")
-    bookLabel(U.index,44,128,390,18,12,"body",faded):SetText("Search enemies")
+    U.enemiesView=nativeButton(U.index,"Enemies",44,105,120,25,function() U.authorMode=false;U.authorFilter=nil;U.query="";U.search:SetText("");U.indexPage=1;U.Refresh() end)
+    U.authorsView=nativeButton(U.index,"By author",172,105,120,25,function() U.authorMode=true;U.authorFilter=nil;U.query="";U.search:SetText("");U.indexPage=1;U.Refresh() end)
+    local sortModes={"recent","most","fewest","name"}
+    U.sortButton=nativeButton(U.index,"Sort: newest",300,105,134,25,function()
+        local index=1;for i,mode in ipairs(sortModes) do if mode==U.grudgeSort then index=i end end
+        U.grudgeSort=sortModes[index%#sortModes+1];U.indexPage=1;U.Refresh()
+    end)
+    tooltip(U.sortButton,"Sort enemies","Click to cycle: newest open first, most grudges, fewest grudges, or name. Counts include open and resolved entries, exclude deleted entries, and respect the selected author.")
+    U.searchCaption=bookLabel(U.index,44,132,390,16,11,"body",faded);U.searchCaption:SetText("Search enemies")
     U.search=field(U.index,44,151,390,32,false,70,"Player name")
     U.search:HookScript("OnTextChanged",function(self) U.query=G.Clean(self:GetText(),70,100);U.indexPage=1;U.Refresh() end)
-    nativeButton(U.index,"Add a grudge",145,194,188,30,function() U.Mode("inscribe") end)
-    bookLabel(U.index,44,235,390,22,14,"body",red):SetText("NEWEST UNAVENGED")
+    nativeButton(U.index,"Add a grudge",44,194,188,30,function() U.Mode("inscribe") end)
+    U.clearAuthor=nativeButton(U.index,"Clear author",252,194,182,30,function() U.authorFilter=nil;U.Refresh() end)
+    U.listHeading=bookLabel(U.index,44,235,390,22,14,"body",red);U.listHeading:SetText("NEWEST UNAVENGED")
     for i=1,10 do
         local x,y
         if i<=4 then x,y=32,264+(i-1)*65 else x,y=510,58+(i-5)*75 end
@@ -264,7 +278,10 @@ function U.Create()
         row.name=bookLabel(row,8,5,220,22,17,"body",ink);row.state=bookLabel(row,230,7,182,18,11,"body",red,"RIGHT")
         row.detail=bookLabel(row,8,31,404,24,10,"body",faded)
         row:SetScript("OnEnter",function(self) self.hover:Show() end);row:SetScript("OnLeave",function(self) self.hover:Hide() end)
-        row:SetScript("OnClick",function(self) if self.key then U.Select(self.key) end end)
+        row:SetScript("OnClick",function(self) if self.key then
+            if U.authorMode then U.authorFilter=self.key;U.authorName=self.authorName;U.authorMode=false;U.query="";U.indexPage=1;U.search:SetText("");U.Refresh()
+            else U.Select(self.key) end
+        end end)
     end
     U.emptyIndex=bookLabel(U.index,525,185,390,120,17,"body",faded,"CENTER")
     U.prevIndex=pageButton(U.index,-1,675,500,function() U.indexPage=math.max(1,U.indexPage-1);U.Refresh() end)
@@ -384,6 +401,8 @@ function U.Create()
         U.Refresh();if e and G.pendingDeath and G.pendingDeath.handled then U.PromptDeath(G.pendingDeath);U.frame:Hide() end
     end)
 
+    B.AllyUI.CreateBook(U.pagePanel)
+
     local toast=CreateFrame("Button",nil,UIParent,"BackdropTemplate");U.toast=toast
     toast:SetSize(460,82);toast:SetFrameStrata("DIALOG");toast:SetMovable(true);toast:SetClampedToScreen(true);toast:EnableMouse(true)
     U.RestorePopupPosition();toast:RegisterForDrag("LeftButton")
@@ -483,19 +502,29 @@ end
 function U.Refresh()
     if not U.frame then return end
     if not G.store then U.frame:Hide();return end
-    local list=G.List(U.query);local pages=math.max(1,math.ceil(#list/10));U.indexPage=math.max(1,math.min(pages,U.indexPage))
+    local list=U.authorMode and G.Contributors(U.query) or G.List(U.query,U.authorFilter,U.grudgeSort);local pages=math.max(1,math.ceil(#list/10));U.indexPage=math.max(1,math.min(pages,U.indexPage))
     for i,row in ipairs(U.rows) do
         local person=list[(U.indexPage-1)*10+i];row:SetShown(person~=nil);row.key=person and person.key
         if person then
-            row.name:SetText(person.name);row.state:SetText(person.open>0 and (person.open.." NOT YET AVENGED") or "ALL AVENGED")
+            row.name:SetText(person.name);row.authorName=person.name
+            row.state:SetText(U.authorMode and (person.count.." ENTERED") or ((#person.debts).." TOTAL · "..person.open.." OPEN"))
             local seen=G.sightings[person.key]
-            row.detail:SetText("First recorded "..shortDate(person.firstAt).."  |  Latest "..shortDate(person.latestAt).."  |  "..(seen and ("Last seen "..shortDate(seen.at).." in "..seen.where) or "No local sighting"))
-            tooltip(row,person.name,#person.debts.." recorded grievances; "..person.open.." not yet avenged.")
+            row.detail:SetText(U.authorMode and (person.open.." open · "..(person.count-person.open).." resolved · Latest "..shortDate(person.latestAt)) or
+                ("First recorded "..shortDate(person.firstAt).."  |  Latest "..shortDate(person.latestAt).."  |  "..(seen and ("Last seen "..shortDate(seen.at).." in "..seen.where) or "No local sighting")))
+            tooltip(row,person.name,U.authorMode and (person.count.." undeleted grudges entered. Click to filter the ledger to this author. Locally hidden enemies remain hidden.") or (#person.debts.." recorded grievances; "..person.open.." not yet avenged."))
         end
     end
-    U.emptyIndex:SetShown(#list==0);U.emptyIndex:SetText(U.query~="" and "No matching enemies." or "The ledger is empty.\nAdd a grudge, or wait for guild pages to sync.")
+    U.emptyIndex:SetShown(#list==0);U.emptyIndex:SetText(U.query~="" and (U.authorMode and "No matching authors." or "No matching enemies.") or "The ledger is empty.\nAdd a grudge, or wait for guild pages to sync.")
     U.prevIndex:SetEnabled(U.indexPage>1);U.nextIndex:SetEnabled(U.indexPage<pages);U.indexCount:SetText(U.indexPage.." / "..pages)
-    local enemies,entries,open=countPeople();U.indexSummary:SetText(enemies.." enemies  |  "..entries.." entered grudges  |  "..open.." not yet avenged")
+    local enemies,entries,open=countPeople()
+    U.indexSummary:SetText(U.authorMode and (#list.." authors · Sorted by entries submitted\nResolved entries count; deleted entries do not") or
+        U.authorFilter and ("Entries by "..(U.authorName or U.authorFilter).."\n"..#list.." visible enemies") or (enemies.." enemies  |  "..entries.." entered grudges  |  "..open.." not yet avenged"))
+    U.searchCaption:SetText(U.authorMode and "Search authors" or "Search enemies")
+    U.clearAuthor:SetShown(U.authorFilter~=nil);U.sortButton:SetEnabled(not U.authorMode)
+    local captions={recent="Sort: newest",most="Most grudges",fewest="Fewest grudges",name="Sort: name"}
+    local caption=captions[U.grudgeSort or "recent"]
+    U.sortButton:SetText(caption);if U.sortButton.caption then U.sortButton.caption:SetText(caption) end
+    U.listHeading:SetText(U.authorMode and "GRUDGES ENTERED BY GUILDMATE" or U.authorFilter and "THIS AUTHOR'S GRUDGES" or U.grudgeSort=="most" and "MOST GRUDGES" or U.grudgeSort=="fewest" and "FEWEST GRUDGES" or U.grudgeSort=="name" and "ENEMIES BY NAME" or "NEWEST UNAVENGED")
     local person=U.Person()
     if U.mode=="person" and (not person or G.options.hidden[U.selected]) then U.mode="index";U.selected=nil;person=nil end
     U.index:SetShown(U.mode=="index");U.read:SetShown(U.mode=="person" and person~=nil);U.compose:SetShown(U.mode=="inscribe")
@@ -535,6 +564,8 @@ function U.Refresh()
     local caption=editing and "Save changes" or "Save to guild ledger";U.submit:SetText(caption);if U.submit.caption then U.submit.caption:SetText(caption) end
     U.composeBy:SetText((editing and "Edited by " or "Recorded by ")..(B.name or "you")..". Shared with guild addon users.")
     U.submit:SetEnabled(G.Active() and (not editing or not G.deleted[U.editing] and B.GrudgePermissions.CanChange(editing,"edit")) and true or false)
+    B.AllyUI.Refresh()
+    if U.mode=="allies" then return end
     U.status:SetText(U.noticeUntil and GetTime()<U.noticeUntil and U.notice or G.status or "Guild ledger ready.")
 end
 function U.Toggle(force)
@@ -544,6 +575,7 @@ function U.Toggle(force)
     B.UI.frame:Hide();U.toast:Hide();U.mode="index";U.frame:Show();U.Refresh()
 end
 function U.Tick()
+    if U.mode=="allies" then B.AllyUI.Tick();return end
     if U.frame and U.frame:IsShown() then
         U.status:SetText(U.noticeUntil and GetTime()<U.noticeUntil and U.notice or G.status or "Guild ledger ready.")
         if U.mode=="leaderboard" and GetTime()>=(U.leaderboardNextRefresh or 0) then U.RefreshLeaderboard() end

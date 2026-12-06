@@ -4,6 +4,11 @@ A guild rescue addon for **World of Warcraft: Forever (interface 16001)**.
 Sound a war horn and call your guildmates to your aid, with estimated routes
 based on each responding character’s discovered flight points and trained riding tier.
 
+The `codex/guild-allies` branch contains **1.10.0-test.1**: a guild-shared Allies tab,
+48-hour nominations with guild approval, themed outdoor sighting popups, grudge
+author totals/filtering, and most/fewest-grudges sorting. This development build
+has not been published to CurseForge; the published release remains below.
+
 **[Version 1.9.2](https://github.com/TLT26-churn/LightTheBeacons/releases/tag/v1.9.2)** fixes guildmate, Friend and beacon markers being covered by WoW's native zone-map artwork. Markers now use the map's group-member drawing layer, including in Winterspring and Felwood. Coordinates, filters and saved ledgers are preserved.
 
 **[Version 1.9.1](https://github.com/TLT26-churn/LightTheBeacons/releases/tag/v1.9.1)** counts automatic and manual grudge

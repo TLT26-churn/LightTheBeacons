@@ -186,6 +186,7 @@ function T.Apply(id)
     if B.UI and B.UI.frame and B.UI.Refresh then B.UI.Refresh();B.UI.MapPins() end
     if B.DeathUI and B.DeathUI.Refresh then B.DeathUI.Refresh() end
     if B.GrudgeUI and B.GrudgeUI.ApplyTheme then B.GrudgeUI.ApplyTheme() end
+    if B.AllyUI and B.AllyUI.ApplyTheme then B.AllyUI.ApplyTheme() end
 end
 function T.Initialize()
     T.RegisterElvUI()

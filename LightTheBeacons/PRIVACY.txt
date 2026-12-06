@@ -1,9 +1,9 @@
 Light the Beacons — player privacy information
-Version 1.9.2 / 2026-11-29
+Version 1.10.0-test.1 / 2026-12-05
 
 What leaves your client
 All addon transmissions use WoW's GUILD addon-data channel (LTB1 for beacons and
-locations; LTBGR1 for the Book of Grudges; LTBGP1 for guild ledger permissions).
+locations; LTBGR1 for the Book of Grudges; LTBGP1 for guild ledger permissions; LTBA1 for honored allies).
 There is no external telemetry, analytics endpoint, web request, or ordinary
 chat posting in the addon. The game supplies your character name to recipients.
 
@@ -170,3 +170,18 @@ uses readable attacker/victim GUIDs to match existing grudges. A bounded local
 cache can retain up to 64 observed enemy name/GUID pairs for matching within ten
 minutes; it is session-only and cleared when guild identity changes. Sighting
 sounds use installed WoW audio, with no external audio service or bundled file.
+
+Honored allies
+Ally nominations explicitly share the player's readable character name, player
+GUID, faction, deed, nomination zone, timestamp and your attribution with the
+guild. Approval and removal decisions carry their author's identity and time.
+Records and deletion receipts are saved in a separate guild-scoped honor roll;
+existing grudges are not migrated. Nomination history also enforces the per-character
+48-hour default cooldown, including after deletion. The Guild Master's interval
+policy is shared and saved. Ordinary peers cannot vouch for approval history;
+current permitted moderators can. Guild-addon data is not cryptographically signed.
+A player's deed is a human account, not automatic verification of exceptional help.
+Target/mouseover sightings, muted allies, popup position and notification preferences
+stay local. No sightings or ally locations are broadcast, and no message is sent to
+the honored player. The shared-book switch pauses ally sending and receiving too.
+Members of other guilds do not receive this guild's honor roll through the addon.

@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Light the Beacons
-## Notes: Guild calls for aid, shared map positions, discovered-flight routes, and a guild Book of Grudges.
+## Notes: Guild calls for aid, shared map positions, discovered-flight routes, a guild Book of Grudges, and honored allies.
 ## Author: Whitebeard Tinkerton - US PVP
-## Version: 1.9.2
+## Version: 1.10.0-test.1
 ## X-License: All Rights Reserved with Free Player Use; see LICENSE.txt
 ## OptionalDeps: ElvUI, EllesmereUI
 ## SavedVariablesPerCharacter: LightTheBeaconsDB
@@ -20,11 +20,14 @@ Grudges.lua
 LedgerCredits.lua
 GrudgePermissions.lua
 LedgerMaintenance.lua
+Allies.lua
+AllySync.lua
 Media.lua
 Theme.lua
 UI.lua
 Controls.lua
 GrudgeUI.lua
+AllyUI.lua
 DeathUI.lua
 DeathDock.lua
 Settings.lua

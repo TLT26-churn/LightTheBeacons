@@ -1,4 +1,4 @@
-# Light the Beacons 1.9.0-test.1
+# Light the Beacons 1.10.0-test.1
 
 All configuration is available under **Escape → Options → AddOns → Light the
 Beacons**. Existing per-character choices carry over automatically. Native
@@ -23,6 +23,54 @@ based on the responding character's discovered flight points.
 Zone-map markers use WoW's native group-member drawing layer so exploration and
 fog artwork cannot cover guildmates, Friends or beacon symbols. This is fixed
 in 1.9.2 and does not require a map addon.
+
+
+## Honored guild allies (1.10.0 test build)
+
+The book's **Allies** tab records same-faction players who went above and beyond:
+rescuing guildmates from hostile players, holding a retreat, or answering a desperate
+call. Use a readable same-faction target outdoors, describe their exceptional deed,
+and confirm that it exceeds ordinary questing or grouping. This is a guild honor,
+separate from local Friend marks and from grudges.
+
+Members can submit **one nomination every 48 hours**, with one pending nomination
+at a time. Officers follow the same limit. Removing or declining a nomination does
+not refund it; the timer survives reloads. The Guild Master can change the guild-wide
+interval (1–720 hours) in **Ally nomination interval**. This is per character identity,
+not an account-wide restriction, and the deed itself is a player-submitted account.
+
+Book **Edit** permission approves honors; **Delete** permission removes them.
+Existing Guild Master rank policies apply, including appointed record deleters for
+removals. Nominators can withdraw their own records. Approved players appear as
+**Ally of [Guild name]**. Honors are shared with guild addon users using a separate
+protocol; older clients keep their existing grudges and ignore the new feature.
+Online authorized moderators can relay approval history to joining clients.
+
+Targeting or mousing over an approved same-faction ally outdoors displays their deed
+in a small movable popup. Alliance and Horde use a parchment letter with their own
+insignia; Dark and EllesmereUI use their matching flat colors and fonts. Sightings
+are local, do not track nearby players, and send no message to the ally. No addon is
+required on the honored player. All instance types, including battlegrounds and
+arenas, are excluded before reading sighting identities.
+
+Default sighting cooldown: **5 minutes per ally**, with a **10-second global gap**.
+The popup lasts **8 seconds**. Settings control popups, flavor text, interval,
+duration and position; the book can mute an individual ally. Shift-drag to move,
+left-click to open the honor, or right-click to dismiss. No new sound is added.
+`/ltb allies` opens the tab directly. Ally records are stored separately from grudges.
+
+## Grudge authors and sorting
+
+In **Ledger**, choose **By author** to see each contributor's entered, open and
+resolved counts, sorted by total entered. Choose a contributor to filter enemies and
+their entry pages to that author; **Clear author** restores the full ledger.
+Authors remain attributed even if they have since left the guild.
+
+The sort button cycles through **Newest open first**, **Most grudges**,
+**Fewest grudges**, and **Name**. Enemy counts include both open and resolved
+grudges and exclude deleted records. Sorting respects the author filter. Author
+totals include locally hidden enemies, but the filtered enemy list still honors
+those visibility choices. These browsing controls do not change saved records.
 
 ## Install
 

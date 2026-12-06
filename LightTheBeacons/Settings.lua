@@ -103,7 +103,7 @@ local function makePermissionsCanvas()
     local f=CreateFrame("Frame",nil,UIParent);f:SetSize(700,520);f.rows={}
     local title=f:CreateFontString(nil,"ARTWORK","GameFontNormalLarge");title:SetPoint("TOPLEFT",18,-18);title:SetText("Guild ledger permissions")
     local help=f:CreateFontString(nil,"ARTWORK","GameFontHighlightSmall");help:SetPoint("TOPLEFT",18,-48);help:SetSize(650,58);help:SetJustifyH("LEFT")
-    help:SetText("Members can always edit and delete their own entries. These permissions govern other members' entries. Only the Guild Master can change them; Guild Master access is always enabled. Defaults allow the top two guild ranks.")
+    help:SetText("Members can always edit and delete their own entries. These permissions govern other members' entries. Only the Guild Master can change them; Guild Master access is always enabled. Defaults allow the top two guild ranks. Edit also approves allies; Delete removes ally records.")
     for _,column in ipairs({{18,"Guild rank"},{310,"Edit others' entries"},{480,"Delete others' entries"}}) do
         local label=f:CreateFontString(nil,"ARTWORK","GameFontNormal");label:SetPoint("TOPLEFT",column[1],-115);label:SetText(column[2])
     end
@@ -217,6 +217,17 @@ function S.Initialize()
     end
 
     local filterCanvas=makeFiltersCanvas();local filters=Settings.RegisterCanvasLayoutSubcategory(root,filterCanvas,"Friends & filters");S.categories.filters=filters
+    local allies,allyLayout=Settings.RegisterVerticalLayoutSubcategory(root,"Allies");S.categories.allies=allies
+    check(allies,B.db,"allyPopups","Show honored ally sightings",true,"Recognize approved same-faction allies you target or mouse over outdoors. No location tracking or messages to the ally.")
+    check(allies,B.db,"allyFlavor","Show ally flavor text",true,"Add a short line of gratitude below the recorded deed.")
+    slider(allies,B.db,"allyCooldown","Repeat ally sighting interval (seconds)",300,60,3600,60,"Minimum time between popups for the same ally; different allies also share a 10-second gap.",nil,function(v) return v.." sec" end)
+    slider(allies,B.db,"allyDuration","Ally popup duration (seconds)",8,4,20,1,"How long an ally sighting stays visible.",nil,function(v) return v.." sec" end)
+    action(allyLayout,"Ally popup","Move",function() B.AllyUI.MovePopup() end,"Drag the popup, then click when done. Ordinary popups can also be Shift-dragged.")
+    action(allyLayout,"Ally popup","Reset position",function() B.db.allyPosition=nil;B.AllyUI.RestorePosition() end,"Restore its position below the top of the screen.")
+    action(allyLayout,"Muted allies","Restore all",function() B.db.allyHidden={};B.AllyUI.Refresh() end,"Enable local sightings for every honored ally again.")
+    action(allyLayout,"Guild allies","Sync",function() B.Allies.Sync() end,"Request ally records from online guild addon users. A permitted moderator can relay approvals.")
+    local allyPermissions=Settings.RegisterCanvasLayoutSubcategory(root,B.AllyUI.PermissionCanvas(),"Ally nomination interval");S.categories.allyPermissions=allyPermissions
+
     local permissions=Settings.RegisterCanvasLayoutSubcategory(root,makePermissionsCanvas(),"Guild permissions");S.categories.permissions=permissions
     S.categories.deleters=Settings.RegisterCanvasLayoutSubcategory(root,B.LedgerMaintenance.AppointmentsCanvas(),"Record deleters")
     S.categories.cleanup=Settings.RegisterCanvasLayoutSubcategory(root,B.LedgerMaintenance.CleanupCanvas(),"Ledger cleanup")

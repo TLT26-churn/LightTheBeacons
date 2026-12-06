@@ -1021,6 +1021,7 @@ preview.B.UI.Alert(sample);preview.B.UI.Refresh()
 
 -- Snapshot the actual widget tree for separate visual QA (not a hand-built mockup).
 local function snapshot(c,target,path)
+    for _,o in ipairs(c.objects) do o.box=nil end
     local function bounds(o)
         if o.box then return unpack(o.box) end
         if o==c.env.UIParent then return 0,0,1440,1000 end
@@ -1086,6 +1087,8 @@ local leaderboardPreview=assert(loadfile("tests/grudge-leaderboard.lua"))(client
 assert(loadfile("tests/grudge-lifetime.lua"))(client,check)
 assert(loadfile("tests/grudge-maintenance.lua"))(client,check)
 assert(loadfile("tests/grudge-kill-alerts.lua"))(client,check)
+local alliesPreview=assert(loadfile("tests/allies.lua"))(client,check)
+assert(loadfile("tests/grudge-browsing.lua"))(client,check)
 local deathPreview=assert(loadfile("tests/grudge-deaths.lua"))(client,check)
 local combinedPreview=assert(loadfile("tests/combined-death.lua"))(client,check)
 assert(loadfile("tests/death-instance-guards.lua"))(client,check)
@@ -1093,6 +1096,18 @@ local nativePreview=assert(loadfile("tests/death-reliability.lua"))(client,check
 -- Optional pinned Blizzard source is kept outside the repo and addon package.
 if arg[3] and arg[3]~="" then assert(loadfile("tests/native-death-contract.lua"))(client,check,arg[3]) end
 if arg[2] and arg[2]~="" then
+    local ab,au=alliesPreview.B,alliesPreview.B.AllyUI
+    ab.GrudgeUI.Toggle(true);ab.GrudgeUI.Mode("allies")
+    snapshot(alliesPreview,ab.GrudgeUI.frame,arg[2].."-allies-book.json")
+    au.composing=true;au.Refresh()
+    snapshot(alliesPreview,ab.GrudgeUI.frame,arg[2].."-allies-nominate.json")
+    ab.GrudgeUI.frame:Hide()
+    local honor=ab.Allies.List(false)[1]
+    for _,theme in ipairs({"alliance","horde","dark","ellesmere"}) do
+        ab.Theme.Apply(theme);au.Notify(honor)
+        for _,o in ipairs(alliesPreview.objects) do o.box=nil end
+        snapshot(alliesPreview,au.toast,arg[2].."-ally-"..theme..".json")
+    end
     snapshot(leaderboardPreview,leaderboardPreview.B.GrudgeUI.frame,arg[2].."-leaderboard.json")
     groupPreview.B.db.combineBeacons=true;groupPreview.B.UI.expanded=true;groupPreview.B.UI.Refresh()
     for _,o in ipairs(groupPreview.objects) do o.box=nil end
