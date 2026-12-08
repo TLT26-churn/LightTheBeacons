@@ -1,4 +1,4 @@
-# Light the Beacons 1.10.0-test.1
+# Light the Beacons 1.10.0
 
 All configuration is available under **Escape → Options → AddOns → Light the
 Beacons**. Existing per-character choices carry over automatically. Native
@@ -25,7 +25,7 @@ fog artwork cannot cover guildmates, Friends or beacon symbols. This is fixed
 in 1.9.2 and does not require a map addon.
 
 
-## Honored guild allies (1.10.0 test build)
+## Honored guild allies (1.10.0)
 
 The book's **Allies** tab records same-faction players who went above and beyond:
 rescuing guildmates from hostile players, holding a retreat, or answering a desperate
