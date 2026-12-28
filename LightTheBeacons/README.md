@@ -1,4 +1,4 @@
-# Light the Beacons 1.10.0
+# Light the Beacons 1.10.1
 
 All configuration is available under **Escape → Options → AddOns → Light the
 Beacons**. Existing per-character choices carry over automatically. Native

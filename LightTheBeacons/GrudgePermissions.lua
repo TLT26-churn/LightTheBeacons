@@ -10,8 +10,12 @@ local function notify()
     if B.LedgerMaintenance and B.LedgerMaintenance.RefreshCleanup then B.LedgerMaintenance.RefreshCleanup() end
     if B.GrudgeUI then B.GrudgeUI.Refresh() end
 end
-function A.ReadRoster()
-    local members,ranks={},{}
+function A.ReadRoster(members,ranks)
+    if not members then
+        -- Settings can request a fresh rank check independently of Core.
+        local _
+        _,members,ranks=C.Members(A.maxRanks)
+    end
     local function add(name,order,title)
         local key=P.Identity(name)
         if key and rankOK(order) then
@@ -19,18 +23,6 @@ function A.ReadRoster()
             if P.Text(title,100) then ranks[order]=title end
         end
     end
-    local club=C_Club and C.Call(C_Club.GetGuildClubId)
-    if not P.Plain(club) then club=nil end
-    local ids=club and C_Club.GetClubMembers and C.Call(C_Club.GetClubMembers,club)
-    if type(ids)=="table" then for _,id in ipairs(ids) do
-        local m=C.Call(C_Club.GetMemberInfo,club,id)
-        if type(m)=="table" and P.Plain(m) then add(m.name,m.guildRankOrder,m.guildRank) end
-    end end
-    local count=C.Call(GetNumGuildMembers)
-    if P.Number(count,0,10000) then for i=1,count do
-        local name,title,index=C.Call(GetGuildRosterInfo,i)
-        if P.Number(index,0,A.maxRanks-1) then add(name,index+1,title) end
-    end end
     local _,title,index=C.Call(GetGuildInfo,"player")
     if P.Number(index,0,A.maxRanks-1) then add(B.name,index+1,title) end
     local guid=C.Call(UnitGUID,"player")
@@ -67,7 +59,7 @@ function A.IsAppointed(key)
     local p=grants and grants.entries[key]
     return A.leader and grants and grants.by==A.leader and A.members[key] and p and p.enabled or false
 end
-function A.GuildChanged()
+function A.GuildChanged(members,ranks)
     if not B.db or not B.guild then return end
     if B.guild=="" then
         -- Membership can briefly disappear during loading. Suspend access,
@@ -95,7 +87,7 @@ function A.GuildChanged()
         A.store=saved;A.scope=B.guild;B.db.grudgePermissions=saved
         A.nextRequest=GetTime()+2;A.nextBroadcast=GetTime()+3;A.dirty=nil;A.lastSend=nil;A.lastRequest=nil;A.peers={}
     end
-    A.ReadRoster()
+    A.ReadRoster(members,ranks)
     if A.store.policy and A.leader and A.store.policy.by~=A.leader then A.store.policy=nil end
     if A.store.deleters and A.leader and A.store.deleters.by~=A.leader then A.store.deleters=nil;A.appointmentQueue={} end
     if A.IsMaster() and not A.store.policy then

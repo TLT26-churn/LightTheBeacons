@@ -108,21 +108,57 @@ function C.Faction()
     local value=call(UnitFactionGroup,"player")
     return P.Plain(value) and value=="Horde" and "H" or "A"
 end
-function C.Members()
-    if not IsInGuild or not IsInGuild() then return {} end
-    local members={};local me=C.Me();if me then members[me]=true end
-    local function add(name) local k=P.Identity(name);if k then members[k]=true end end
-    local club=C_Club and call(C_Club.GetGuildClubId)
-    if club and C_Club.GetClubMembers and C_Club.GetMemberInfo then
-        local ids=call(C_Club.GetClubMembers,club)
-        if type(ids)=="table" then for _,id in ipairs(ids) do
-            local m=call(C_Club.GetMemberInfo,club,id)
-            if type(m)=="table" then add(m.name) end
-        end end
+-- Some restricted Forever API results still report type "table". Check
+-- access before iteration or field reads, even when the API call succeeded.
+local function readableRosterTable(t)
+    return P.Plain(t) and type(t)=="table" and (not issecrettable or not issecrettable(t))
+        and (not canaccesstable or canaccesstable(t))
+end
+
+-- Membership and moderation must use the same snapshot. A readable name
+-- without a readable rank is a member, but grants no moderation privileges.
+function C.Members(maxRanks)
+    local members,orders,titles={},{},{}
+    local inGuild=call(IsInGuild)
+    if not P.Plain(inGuild) or inGuild~=true then return members,orders,titles end
+    local me=C.Me();if me then members[me]=true end
+    local restricted=false
+    local function add(name,order,title)
+        if not P.Plain(name) or not P.Plain(order) then restricted=true end
+        local key=P.Identity(name)
+        if not key then return end
+        members[key]=true
+        if maxRanks and P.Number(order,1,maxRanks) and order%1==0 then
+            orders[key]=order
+            if P.Text(title,100) then titles[order]=title end
+        end
     end
+    if C_Club and C_Club.GetClubMembers and C_Club.GetMemberInfo then
+        local club=call(C_Club.GetGuildClubId)
+        if P.Plain(club) and club then
+            local ids=call(C_Club.GetClubMembers,club)
+            if readableRosterTable(ids) then
+                for _,id in ipairs(ids) do
+                    if P.Plain(id) then
+                        local row=call(C_Club.GetMemberInfo,club,id)
+                        if readableRosterTable(row) then
+                            add(row.name,row.guildRankOrder,row.guildRank)
+                        else restricted=true end
+                    else restricted=true end
+                end
+            else restricted=true end
+        elseif not P.Plain(club) then restricted=true end
+    end
+    -- This independent API can remain readable when Communities is not.
     local n=call(GetNumGuildMembers)
-    if P.Number(n,0,10000) then for i=1,n do add(call(GetGuildRosterInfo,i)) end end
-    return members
+    if P.Number(n,0,10000) then
+        for i=1,n do
+            local name,title,index=call(GetGuildRosterInfo,i)
+            if not P.Plain(index) then restricted=true end
+            add(name,maxRanks and P.Number(index,0,maxRanks-1) and index+1 or nil,title)
+        end
+    elseif not P.Plain(n) then restricted=true end
+    return members,orders,titles,restricted
 end
 function C.Send(msg,prefix)
     if B.guildPending then return false,"Your guild identity is still loading. Try again shortly." end

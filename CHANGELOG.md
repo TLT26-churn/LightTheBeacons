@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.10.1 — Guild roster hotfix
+
+- Fix repeated Lua errors when WoW temporarily restricts access to guild members or ranks.
+- Use one roster read for beacons and Book of Grudges permissions. Fall back to available guild data and retry when restrictions clear.
+
 ## 1.9.2 — Keep guild markers above zone-map artwork
 
 - Fix guildmate and Friend markers disappearing beneath native exploration and fog

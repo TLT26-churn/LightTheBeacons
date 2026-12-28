@@ -4,6 +4,8 @@ A guild rescue addon for **World of Warcraft: Forever (interface 16001)**.
 Sound a war horn and call your guildmates to your aid, with estimated routes
 based on each responding character’s discovered flight points and trained riding tier.
 
+**[Version 1.10.1](https://github.com/TLT26-churn/LightTheBeacons/releases/tag/v1.10.1)** fixes repeated Lua errors when WoW temporarily restricts the guild roster. Beacons and Book of Grudges permissions now use the same roster check. Your existing settings and guild records carry over.
+
 **[Version 1.10.0](https://github.com/TLT26-churn/LightTheBeacons/releases/tag/v1.10.0)** adds a guild-shared **Allies** tab to the book. Honor same-faction players for exceptional aid, with a **48-hour nomination interval**, one pending nomination per member and approval through guild book permissions. Alliance, Horde, Dark and EllesmereUI each have matching outdoor sighting popups. The Guild Master can customize the nomination interval.
 
 The grudge ledger now includes **By author** browsing with entered/open/resolved counts, author filtering, and **Most grudges / Fewest grudges** sorting. Counts include resolved entries and exclude deleted ones. Existing grudge records remain in place; ally history uses separate guild-scoped storage.

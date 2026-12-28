@@ -1,7 +1,7 @@
 local addon, B = ...
 _G.LightTheBeacons=B
 local C,P,R=B.Client,B.Protocol,B.Routing
-B.version="1.10.0"
+B.version="1.10.1"
 BINDING_HEADER_LIGHT_THE_BEACONS="Light the Beacons"
 BINDING_NAME_LTB_TOGGLE="Open Light the Beacons"
 BINDING_NAME_LTB_LIGHT="Light my beacon"
@@ -295,6 +295,7 @@ function B.GuildChanged()
             if P.Text(name,100) then guild=name end
         end
     elseif P.Plain(inGuild) and inGuild==false then guild="" end
+    B.nextRosterRetry=nil
     if not guild then
         B.guildPending=true;B.members={};B.nextGuildRetry=GetTime()+3;return
     end
@@ -309,8 +310,11 @@ function B.GuildChanged()
         if B.UI.banner then B.UI.banner:Hide() end
         if B.UI.answerBanner then B.UI.answerBanner:Hide() end
     end
-    B.guild=guild;B.members=C.Members()
-    B.GrudgePermissions.GuildChanged()
+    B.guild=guild
+    local orders,titles,restricted
+    B.members,orders,titles,restricted=C.Members(B.GrudgePermissions.maxRanks)
+    if restricted then B.nextRosterRetry=GetTime()+5 end
+    B.GrudgePermissions.GuildChanged(orders,titles)
     if B.db.guild~=guild then B.db.active=nil;B.db.guild=guild end
     B.RestoreOwn()
     B.Grudges.GuildChanged()
@@ -430,7 +434,12 @@ frame:SetScript("OnEvent",function(_,event,...)
         B.UI.EnforceBeaconContext()
         if not C.IsOutdoor() then C.ClearAttackers();B.DeathUI.Dismiss() end
         if not B.navigating then B.Replan() end
-    elseif event~="PLAYER_REGEN_ENABLED" then B.GuildChanged() end
+    elseif event=="PLAYER_REGEN_ENABLED" then
+        if B.nextRosterRetry then B.GuildChanged() end
+    elseif event=="CLUB_MEMBER_UPDATED" and B.nextRosterRetry and GetTime()<B.nextRosterRetry then
+        -- Coalesce presence updates only. Guild changes and removals are immediate.
+        return
+    else B.GuildChanged() end
 end)
 local elapsed=0
 frame:SetScript("OnUpdate",function(_,delta)
@@ -438,7 +447,8 @@ frame:SetScript("OnUpdate",function(_,delta)
     B.DeathUI.Tick(delta)
     B.Grudges.Tick();B.Allies.Tick()
     elapsed=elapsed+delta;if elapsed<1 then return end;elapsed=0
-    if B.guildPending and GetTime()>=(B.nextGuildRetry or 0) then B.GuildChanged() end
+    if (B.guildPending and GetTime()>=(B.nextGuildRetry or 0))
+        or (B.nextRosterRetry and GetTime()>=B.nextRosterRetry) then B.GuildChanged() end
     local now=C.Now();P.Prune(B.session,now)
     if B.own and B.own.expires<=now then B.own=nil;B.db.active=nil end
     if B.selected and not B.Selected() then B.selected=nil;B.route=nil;B.navigating=false end
